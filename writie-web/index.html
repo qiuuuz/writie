@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="paper">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>writie — Scholarly Research &amp; Multi-Environment AI Skills</title>
+  <meta name="description" content="writie: Suite 6 Agent Skills sekelas Profesor untuk riset literatur nyata (OpenAlex, Crossref, PubMed, arXiv), audit statistik statcheck, dan publikasi ilmiah di Word, Quarto, LaTeX, serta Typst.">
+  <!-- TODO: Ganti URL placeholder di bawah setelah deploy -->
+  <link rel="canonical" href="https://YOUR-WRITIE-URL.vercel.app">
+  <meta property="og:title" content="writie — Write Scholarly Works Like a Principal Investigator">
+  <meta property="og:description" content="6 Specialist AI Skills · 5 Scholarly Environments · 4 Zero-Dep Python CLIs · Interactive 3D Showcase.">
+  <meta property="og:url" content="https://YOUR-WRITIE-URL.vercel.app">
+  <meta property="og:image" content="https://YOUR-WRITIE-URL.vercel.app/assets/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-writie.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+      "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Persistent Polychrome 3D Stage (Sole source of color on the page) -->
+  <div class="stage-wrap" aria-hidden="true">
+    <canvas id="webgl-stage"></canvas>
+  </div>
+
+  <!-- Left Reading Progress Hairline -->
+  <div class="scroll-spine" aria-hidden="true">
+    <div class="scroll-spine__fill" id="spine-fill"></div>
+  </div>
+
+  <!-- Sticky Monochrome Glass Navigation -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a href="#hero" class="brand">
+        <img src="./assets/logo-writie.svg" alt="" class="brand__logo" width="32" height="32">
+        <span class="brand__name">writie</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#environments" class="nav-link" data-i18n-id="5 Environment" data-i18n-en="5 Environments">5 Environment</a>
+        <a href="#skills" class="nav-link" data-i18n-id="6 Skill Spesialis" data-i18n-en="6 Specialist Skills">6 Skill Spesialis</a>
+        <a href="#verifiers" class="nav-link" data-i18n-id="Auditor CLI" data-i18n-en="CLI Auditors">Auditor CLI</a>
+        <a href="#install" class="nav-link" data-i18n-id="Pasang &amp; Unduh" data-i18n-en="Install &amp; Download">Pasang &amp; Unduh</a>
+      </nav>
+
+      <div class="topbar__actions">
+        <button type="button" class="chip-btn" id="lang-toggle" aria-label="Switch language">ID / EN</button>
+        <button type="button" class="chip-btn" id="theme-toggle" aria-label="Toggle white or black monochrome glass">
+          <span id="theme-label">Mode Hitam</span>
+        </button>
+        <button type="button" class="chip-btn" id="orbit-toggle" aria-pressed="false">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <ellipse cx="12" cy="12" rx="9" ry="3.8"></ellipse>
+            <path d="M12 3v18"></path>
+          </svg>
+          <span data-i18n-id="Putar 3D" data-i18n-en="Orbit 3D">Putar 3D</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating 3D Stage Status Pill -->
+  <aside class="stage-hud" aria-live="polite">
+    <span class="stage-hud__act" id="hud-act">01 · Buka Buku</span>
+    <span class="stage-hud__sep" aria-hidden="true"></span>
+    <span class="stage-hud__status-text" id="hud-status">Memuat model 3D...</span>
+    <button type="button" class="hud-exit-btn" id="hud-exit-orbit" data-i18n-id="Selesai 3D ✕" data-i18n-en="Exit 3D ✕">Selesai 3D ✕</button>
+  </aside>
+
+  <!-- Foreground Monochrome Glassmorphic Content -->
+  <main class="page-content" id="main-content">
+
+    <!-- ACT 01: HERO (Left Glass Slab | Right 3D Open Ancient Book) -->
+    <section class="act-section act-section--hero" id="hero" data-act="01 · Buka Buku">
+      <div class="lane-left">
+        <div class="glass-panel">
+          <p class="section-kicker" data-i18n-id="writie · Agent Skills &amp; Plugin Lintas-Platform v2.0" data-i18n-en="writie · Cross-Agent Skills &amp; Native Plugin v2.0">
+            writie · Agent Skills &amp; Plugin Lintas-Platform v2.0
+          </p>
+          <h1 class="display-hero" data-i18n-id="Menulis karya ilmiah sekelas profesor." data-i18n-en="Write scholarly work like a professor.">
+            Menulis karya ilmiah sekelas profesor.
+          </h1>
+          <p class="lead-copy" data-i18n-id="Enam skill spesialis dengan verifikasi DOI nyata bebas halusinasi, audit statistik otomatis, dan kompilasi bersih ke Word, Quarto, LaTeX, serta Typst." data-i18n-en="Six specialist AI skills with real DOI verification, automated statistical auditing, and clean publishing across Word, Quarto, LaTeX, and Typst.">
+            Enam skill spesialis dengan verifikasi DOI nyata bebas halusinasi, audit statistik otomatis, dan kompilasi bersih ke Word, Quarto, LaTeX, serta Typst.
+          </p>
+
+          <div class="cmd-bar">
+            <code class="cmd-bar__code" id="hero-cmd">npx skills add OWNER/karya-ilmiah-aiagent-skills --all --global --copy</code>
+            <button type="button" class="chip-btn" data-copy-target="hero-cmd">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n-id="Salin" data-i18n-en="Copy">Salin</span>
+            </button>
+          </div>
+
+          <div class="btn-row">
+            <a href="#skills" class="btn-primary" data-i18n-id="Jelajahi 6 Skill" data-i18n-en="Explore 6 Skills">Jelajahi 6 Skill</a>
+            <a href="#install" class="btn-ghost" data-i18n-id="Unduh Paket .zip" data-i18n-en="Download .zip Pack">Unduh Paket .zip</a>
+          </div>
+
+          <div class="fact-strip">
+            <div>
+              <span class="fact-item__num">06</span>
+              <span class="fact-item__label" data-i18n-id="Skill spesialis riset" data-i18n-en="Specialist lab skills">Skill spesialis riset</span>
+            </div>
+            <div>
+              <span class="fact-item__num">05</span>
+              <span class="fact-item__label" data-i18n-id="Environment dokumen" data-i18n-en="Authoring environments">Environment dokumen</span>
+            </div>
+            <div>
+              <span class="fact-item__num">04</span>
+              <span class="fact-item__label" data-i18n-id="Skrip CLI Python murni" data-i18n-en="Zero-dep Python CLIs">Skrip CLI Python murni</span>
+            </div>
+            <div>
+              <span class="fact-item__num">00</span>
+              <span class="fact-item__label" data-i18n-id="API key berbayar" data-i18n-en="Paid API keys needed">API key berbayar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 02: 5 SCHOLARLY ENVIRONMENTS (3D Retro Library + Tome Left | Glass Stack Right) -->
+    <section class="act-section" id="environments" data-act="02 · Buku Mendarat di Meja">
+      <div class="lane-right">
+        <div class="glass-panel">
+          <p class="section-kicker" data-i18n-id="Arsitektur Laboratorium Riset" data-i18n-en="Research Lab Architecture">
+            Arsitektur Laboratorium Riset
+          </p>
+          <h2 class="display-section" data-i18n-id="Lima environment terpisah, satu alur kebenaran." data-i18n-en="Five dedicated environments, one source of truth.">
+            Lima environment terpisah, satu alur kebenaran.
+          </h2>
+          <p class="lead-copy" data-i18n-id="Memisahkan pencarian referensi asli, uji statistik, dan tata letak dokumen agar naskah tidak pernah rusak saat berpindah target jurnal." data-i18n-en="Separating real literature discovery, statistical verification, and document layout so manuscripts never break across target venues.">
+            Memisahkan pencarian referensi asli, uji statistik, dan tata letak dokumen agar naskah tidak pernah rusak saat berpindah target jurnal.
+          </p>
+
+          <div class="env-stack">
+            <article class="glass-card env-row">
+              <span class="index-num">01</span>
+              <div>
+                <h3 class="env-row__title" data-i18n-id="Real Literature &amp; Retraction Lab" data-i18n-en="Real Literature &amp; Retraction Lab">Real Literature &amp; Retraction Lab</h3>
+                <p class="env-row__desc" data-i18n-id="Kueri langsung ke OpenAlex (filter Indonesia &amp; DOAJ), Crossref + Retraction Watch, PubMed, arXiv, serta konversi DOI ke BibTeX &amp; CSL-JSON Zotero." data-i18n-en="Live queries to OpenAlex (Indonesia &amp; DOAJ filters), Crossref + Retraction Watch, PubMed, arXiv, and official DOI-to-BibTeX / CSL-JSON negotiation.">
+                  Kueri langsung ke OpenAlex (filter Indonesia &amp; DOAJ), Crossref + Retraction Watch, PubMed, arXiv, serta konversi DOI ke BibTeX &amp; CSL-JSON Zotero.
+                </p>
+              </div>
+            </article>
+
+            <article class="glass-card env-row">
+              <span class="index-num">02</span>
+              <div>
+                <h3 class="env-row__title" data-i18n-id="Quarto &amp; Pandoc Single-Source" data-i18n-en="Quarto &amp; Pandoc Single-Source">Quarto &amp; Pandoc Single-Source</h3>
+                <p class="env-row__desc" data-i18n-id="Tulis satu naskah .qmd dengan sitasi [@kunci] + references.bib + gaya .csl Zotero, kompilasi otomatis ke DOCX, PDF, atau LaTeX." data-i18n-en="Author once in .qmd with [@citekey] + references.bib + Zotero .csl styles, then compile deterministically to DOCX, PDF, or LaTeX.">
+                  Tulis satu naskah .qmd dengan sitasi [@kunci] + references.bib + gaya .csl Zotero, kompilasi otomatis ke DOCX, PDF, atau LaTeX.
+                </p>
+              </div>
+            </article>
+
+            <article class="glass-card env-row">
+              <span class="index-num">03</span>
+              <div>
+                <h3 class="env-row__title" data-i18n-id="Word / OOXML Presisi Kampus &amp; OJS" data-i18n-en="Precision Word / OOXML Engine">Word / OOXML Presisi Kampus &amp; OJS</h3>
+                <p class="env-row__desc" data-i18n-id="4-slot font XML bebas bocor Calibri, penomoran Romawi ke Arab, awal Bab tengah-bawah, 2-kolom OJS, dan Tabel Terbuka." data-i18n-en="4-slot XML fonts, Roman-to-Arabic section breaks, chapter-start bottom-center pagination, 2-column OJS breaks, and open academic tables.">
+                  4-slot font XML bebas bocor Calibri, penomoran Romawi ke Arab, awal Bab tengah-bawah, 2-kolom OJS, dan Tabel Terbuka.
+                </p>
+              </div>
+            </article>
+
+            <article class="glass-card env-row">
+              <span class="index-num">04</span>
+              <div>
+                <h3 class="env-row__title" data-i18n-id="Native LaTeX &amp; Typst" data-i18n-en="Native LaTeX &amp; Typst">Native LaTeX &amp; Typst</h3>
+                <p class="env-row__desc" data-i18n-id="Siap untuk IEEEtran, ACM acmart, Springer LNCS, Elsevier elsarticle, Springer Nature, bundel Overleaf, dan kompilasi cepat Typst." data-i18n-en="Built for IEEEtran, ACM acmart, Springer LNCS, Elsevier elsarticle, Springer Nature, Overleaf bundles, and fast Typst compilation.">
+                  Siap untuk IEEEtran, ACM acmart, Springer LNCS, Elsevier elsarticle, Springer Nature, bundel Overleaf, dan kompilasi cepat Typst.
+                </p>
+              </div>
+            </article>
+
+            <article class="glass-card env-row">
+              <span class="index-num">05</span>
+              <div>
+                <h3 class="env-row__title" data-i18n-id="Grafik 600 DPI &amp; Audit Statcheck" data-i18n-en="600-DPI Figures &amp; Statcheck Lab">Grafik 600 DPI &amp; Audit Statcheck</h3>
+                <p class="env-row__desc" data-i18n-id="Preset grafik palet Okabe-Ito tajam di cetak hitam-putih serta hitung ulang otomatis nilai p dari uji t, F, r, chi-square, dan Z." data-i18n-en="Grayscale-safe Okabe-Ito publication figure presets plus pure-Python p-value recalculation across t, F, r, chi-square, and Z tests.">
+                  Preset grafik palet Okabe-Ito tajam di cetak hitam-putih serta hitung ulang otomatis nilai p dari uji t, F, r, chi-square, dan Z.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 03: 6 SPECIALIST SKILLS (Left 2x3 Glass Bento | Right Close-up Library Tour) -->
+    <section class="act-section" id="skills" data-act="03 · Tur Rak Literatur">
+      <div class="lane-left-wide">
+        <div class="glass-panel">
+          <div class="skills-header">
+            <p class="section-kicker" data-i18n-id="Modular &amp; Mandiri" data-i18n-en="Modular &amp; Self-Contained">Modular &amp; Mandiri</p>
+            <h2 class="display-section" data-i18n-id="Enam spesialis dari ide hingga publikasi." data-i18n-en="Six specialists from ideation to publication.">
+              Enam spesialis dari ide hingga publikasi.
+            </h2>
+          </div>
+
+          <div class="skills-grid">
+            <article class="glass-card skill-card" data-focus-yaw="-0.45">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">01</span>
+                  <span class="skill-card__id">karya-ilmiah-router</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Orkestrator &amp; Env Doctor" data-i18n-en="Orchestrator &amp; Env Doctor">Orkestrator &amp; Env Doctor</h3>
+                <p class="skill-card__desc" data-i18n-id="Mendeteksi compiler lokal (Pandoc, Quarto, TeX, LibreOffice), konektivitas API, dan mengarahkan struktur proyek." data-i18n-en="Detects local compilers (Pandoc, Quarto, TeX, LibreOffice), live API status, and initializes clean workspaces.">
+                  Mendeteksi compiler lokal (Pandoc, Quarto, TeX, LibreOffice), konektivitas API, dan mengarahkan struktur proyek.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="karya-ilmiah-router">npx --skill</button>
+                <a href="./downloads/karya-ilmiah-router.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+
+            <article class="glass-card skill-card" data-focus-yaw="0.25">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">02</span>
+                  <span class="skill-card__id">literature-intelligence</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Riset Literatur &amp; SLR PRISMA" data-i18n-en="Real Citations &amp; PRISMA SLR">Riset Literatur &amp; SLR PRISMA</h3>
+                <p class="skill-card__desc" data-i18n-id="Verifikasi DOI nyata, skrining jurnal ditarik (Retraction Watch), manajemen .bib, dan protokol penuh PRISMA 2020." data-i18n-en="Verifies real DOIs, screens Retraction Watch flags, audits 1:1 .bib citekeys, and runs PRISMA 2020 SLRs.">
+                  Verifikasi DOI nyata, skrining jurnal ditarik (Retraction Watch), manajemen .bib, dan protokol penuh PRISMA 2020.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="literature-intelligence">npx --skill</button>
+                <a href="./downloads/literature-intelligence.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+
+            <article class="glass-card skill-card" data-focus-yaw="0.85">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">03</span>
+                  <span class="skill-card__id">profesor-research-mentor</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Mentor Gap, Metode &amp; Sidang" data-i18n-en="PI Mentor &amp; Q1 Reviewer">Mentor Gap, Metode &amp; Sidang</h3>
+                <p class="skill-card__desc" data-i18n-id="Kalibrasi novelty S1–S3/Q1, desain metodologi, uji konsistensi statistik statcheck, dan simulasi penguji sidang." data-i18n-en="Calibrates S1–S3/Q1 novelty, methodology validity, statcheck p-value audits, and defense examiner simulations.">
+                  Kalibrasi novelty S1–S3/Q1, desain metodologi, uji konsistensi statistik statcheck, dan simulasi penguji sidang.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="profesor-research-mentor">npx --skill</button>
+                <a href="./downloads/profesor-research-mentor.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+
+            <article class="glass-card skill-card" data-focus-yaw="1.45">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">04</span>
+                  <span class="skill-card__id">skripsi-tesis-disertasi</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Skripsi, Tesis &amp; Disertasi" data-i18n-en="S1, S2 &amp; S3 Theses">Skripsi, Tesis &amp; Disertasi</h3>
+                <p class="skill-card__desc" data-i18n-id="Standar KKNI Level 6, 8, dan 9 dari Seminar Proposal hingga Promosi Doktor di Word, Quarto, LaTeX, atau Typst." data-i18n-en="KKNI Level 6, 8, and 9 standards from Proposal to Doctoral Defense across Word, Quarto, LaTeX, and Typst.">
+                  Standar KKNI Level 6, 8, dan 9 dari Seminar Proposal hingga Promosi Doktor di Word, Quarto, LaTeX, atau Typst.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="skripsi-tesis-disertasi">npx --skill</button>
+                <a href="./downloads/skripsi-tesis-disertasi.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+
+            <article class="glass-card skill-card" data-focus-yaw="2.05">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">05</span>
+                  <span class="skill-card__id">jurnal-prosiding-publikasi</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Jurnal SINTA/Q1 &amp; Prosiding" data-i18n-en="Journals &amp; Proceedings">Jurnal SINTA/Q1 &amp; Prosiding</h3>
+                <p class="skill-card__desc" data-i18n-id="SINTA 1–6, Scopus Q1–Q4, IEEE/ACM/Springer LNCS, konversi skripsi ke paper, Cover Letter, &amp; matriks revisi reviewer." data-i18n-en="SINTA 1–6, Scopus Q1–Q4, IEEE/ACM/Springer LNCS, thesis-to-paper conversion, Cover Letters, &amp; R&amp;R matrices.">
+                  SINTA 1–6, Scopus Q1–Q4, IEEE/ACM/Springer LNCS, konversi skripsi ke paper, Cover Letter, &amp; matriks revisi reviewer.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="jurnal-prosiding-publikasi">npx --skill</button>
+                <a href="./downloads/jurnal-prosiding-publikasi.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+
+            <article class="glass-card skill-card" data-focus-yaw="2.65">
+              <div>
+                <div class="skill-card__top">
+                  <span class="index-num">06</span>
+                  <span class="skill-card__id">hibah-pkm-proposal</span>
+                </div>
+                <h3 class="skill-card__title" data-i18n-id="Hibah DRTPM, BRIN &amp; PKM" data-i18n-en="DRTPM, BRIN &amp; PKM Grants">Hibah DRTPM, BRIN &amp; PKM</h3>
+                <p class="skill-card__desc" data-i18n-id="Penyelarasan TKT 1–9, Peta Jalan Penelitian, kepatuhan RAB SBM, dan gerbang anti-diskualifikasi administrasi PIMNAS." data-i18n-en="TRL/TKT 1–9 alignment, Research Roadmaps, SBM budget auditing, and PKM administrative anti-rejection checks.">
+                  Penyelarasan TKT 1–9, Peta Jalan Penelitian, kepatuhan RAB SBM, dan gerbang anti-diskualifikasi administrasi PIMNAS.
+                </p>
+              </div>
+              <div class="skill-card__actions">
+                <button type="button" class="chip-btn" data-copy-skill="hibah-pkm-proposal">npx --skill</button>
+                <a href="./downloads/hibah-pkm-proposal.zip" download class="mini-link">.zip</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 04: ZERO-DEPENDENCY PYTHON VERIFIERS (Dual 3D Left | Interactive Terminal Right) -->
+    <section class="act-section" id="verifiers" data-act="04 · Meja Komputer CLI">
+      <div class="lane-right-wide">
+        <div class="glass-panel">
+          <p class="section-kicker" data-i18n-id="Verifikasi Deterministik · Python 3 Standard Library" data-i18n-en="Deterministic Verification · Python 3 Standard Library">
+            Verifikasi Deterministik · Python 3 Standard Library
+          </p>
+          <h2 class="display-section" data-i18n-id="Bukan sekadar prompt—empat auditor kode nyata." data-i18n-en="More than prompts—four executable auditors.">
+            Bukan sekadar prompt—empat auditor kode nyata.
+          </h2>
+          <p class="lead-copy" data-i18n-id="Berjalan langsung di Windows, macOS, dan Linux tanpa instalasi pustaka pihak ketiga." data-i18n-en="Runs out of the box on Windows, macOS, and Linux with zero third-party pip dependencies.">
+            Berjalan langsung di Windows, macOS, dan Linux tanpa instalasi pustaka pihak ketiga.
+          </p>
+
+          <div class="tab-strip" role="tablist" aria-label="CLI Verifiers">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-cli-tab="scholar">scholar_cli.py</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-cli-tab="statcheck">stat_and_consistency_check.py</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-cli-tab="docx">audit_docx.py</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-cli-tab="doctor">env_doctor.py</button>
+          </div>
+
+          <div class="terminal-box" role="tabpanel">
+            <pre id="cli-output">$ python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
+
+- [VERIFIED] 10.1038/s41586-021-03819-2
+  Title   : Highly accurate protein structure prediction with AlphaFold (2021)
+  Venue   : Nature | Cited by: 28,410 | Retraction Watch: CLEAN (0 notices)
+
+$ python skills/literature-intelligence/scripts/scholar_cli.py fetch-bib 10.1038/s41586-021-03819-2 --out references/references.bib
+Wrote 1 new verified BibTeX entry(ies) to references/references.bib</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 05: INSTALL & STANDALONE DOWNLOADS (Centered Dock | Twin 3D Pedestal) -->
+    <section class="act-section" id="install" data-act="05 · Panorama Lab">
+      <div class="lane-center">
+        <div class="glass-panel">
+          <p class="section-kicker" data-i18n-id="Siap Dipasang di Semua AI Coding Agent" data-i18n-en="Deployable Across Every AI Coding Agent">
+            Siap Dipasang di Semua AI Coding Agent
+          </p>
+          <h2 class="display-section" data-i18n-id="Pasang seluruh laboratorium dalam satu baris." data-i18n-en="Install the entire research lab in one command.">
+            Pasang seluruh laboratorium dalam satu baris.
+          </h2>
+          <p class="lead-copy" data-i18n-id="Kompatibel dengan Antigravity, Claude Code, Codex, Cursor, OpenCode, maupun unggah arsip .zip mandiri." data-i18n-en="Compatible with Antigravity, Claude Code, Codex, Cursor, OpenCode, or standalone .zip skill uploaders.">
+            Kompatibel dengan Antigravity, Claude Code, Codex, Cursor, OpenCode, maupun unggah arsip .zip mandiri.
+          </p>
+
+          <div class="install-grid">
+            <div class="glass-card">
+              <h3 class="env-row__title" data-i18n-id="1. Pasang Global via GitHub" data-i18n-en="1. Global Install via GitHub">1. Pasang Global via GitHub</h3>
+              <p class="env-row__desc" style="margin-bottom:0.75rem" data-i18n-id="Memasang ke-6 skill sekaligus pada ruang lingkup pengguna." data-i18n-en="Installs all 6 specialist skills across projects at user scope.">
+                Memasang ke-6 skill sekaligus pada ruang lingkup pengguna.
+              </p>
+              <div class="cmd-bar" style="margin-bottom:0">
+                <code class="cmd-bar__code" id="install-gh-cmd">npx skills add OWNER/karya-ilmiah-aiagent-skills --all --global --copy</code>
+                <button type="button" class="chip-btn" data-copy-target="install-gh-cmd">Salin</button>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <h3 class="env-row__title" data-i18n-id="2. Pasang dari Clone Lokal / Plugin" data-i18n-en="2. Local Clone / Native Plugin">2. Pasang dari Clone Lokal / Plugin</h3>
+              <p class="env-row__desc" style="margin-bottom:0.75rem" data-i18n-id="Jalankan langsung dari root repositori atau muat plugin.json." data-i18n-en="Run directly from a local repository clone or load plugin.json.">
+                Jalankan langsung dari root repositori atau muat plugin.json.
+              </p>
+              <div class="cmd-bar" style="margin-bottom:0">
+                <code class="cmd-bar__code" id="install-local-cmd">npx skills add . --all --global --copy</code>
+                <button type="button" class="chip-btn" data-copy-target="install-local-cmd">Salin</button>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="env-row__title" data-i18n-id="Unduh Arsip Skill Mandiri (dist/*.zip)" data-i18n-en="Standalone Skill Archives (dist/*.zip)">
+            Unduh Arsip Skill Mandiri (dist/*.zip)
+          </h3>
+          <div class="zip-grid">
+            <a href="./downloads/karya-ilmiah-router.zip" download class="zip-pill">
+              <span class="zip-pill__name">karya-ilmiah-router.zip</span>
+              <span>↓</span>
+            </a>
+            <a href="./downloads/literature-intelligence.zip" download class="zip-pill">
+              <span class="zip-pill__name">literature-intelligence.zip</span>
+              <span>↓</span>
+            </a>
+            <a href="./downloads/profesor-research-mentor.zip" download class="zip-pill">
+              <span class="zip-pill__name">profesor-research-mentor.zip</span>
+              <span>↓</span>
+            </a>
+            <a href="./downloads/skripsi-tesis-disertasi.zip" download class="zip-pill">
+              <span class="zip-pill__name">skripsi-tesis-disertasi.zip</span>
+              <span>↓</span>
+            </a>
+            <a href="./downloads/jurnal-prosiding-publikasi.zip" download class="zip-pill">
+              <span class="zip-pill__name">jurnal-prosiding-publikasi.zip</span>
+              <span>↓</span>
+            </a>
+            <a href="./downloads/hibah-pkm-proposal.zip" download class="zip-pill">
+              <span class="zip-pill__name">hibah-pkm-proposal.zip</span>
+              <span>↓</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span><strong>writie</strong> · Word OOXML, Quarto, LaTeX, Typst, OpenAlex &amp; Crossref</span>
+      <span data-i18n-id="Antarmuka putih-hitam · Artefak 3D: Retro Library Diorama &amp; Ancient Tome" data-i18n-en="White-and-black glass UI · 3D Artifacts: Retro Library Diorama &amp; Ancient Tome">
+        Antarmuka putih-hitam · Artefak 3D: Retro Library Diorama &amp; Ancient Tome
+      </span>
+    </footer>
+  </main>
+
+  <div class="toast" id="copy-toast" role="status" aria-live="polite">Tersalin ke papan klip</div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
