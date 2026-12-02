@@ -7,7 +7,7 @@
 #### Option A: Install all 6 skills via Vercel Skills CLI (Cross-Agent)
 From GitHub:
 ```bash
-npx skills add OWNER/REPO --all --global --copy
+npx skills add qiuuuz/writie --all --global --copy
 ```
 From a local clone of this repository:
 ```bash
@@ -17,7 +17,7 @@ npx skills add . --all --global --copy
 
 #### Option B: Install a single specialist skill
 ```bash
-npx skills add OWNER/REPO --skill literature-intelligence --agent '*' --global --copy -y
+npx skills add qiuuuz/writie --skill literature-intelligence --agent '*' --global --copy -y
 ```
 Available skill IDs:
 - `karya-ilmiah-router`
@@ -56,7 +56,7 @@ python skills/karya-ilmiah-router/scripts/env_doctor.py
 #### Opsi A: Pasang ke-6 skill sekaligus ke semua AI Agent
 Dari GitHub:
 ```bash
-npx skills add OWNER/REPO --all --global --copy
+npx skills add qiuuuz/writie --all --global --copy
 ```
 Dari folder lokal repositori ini:
 ```bash

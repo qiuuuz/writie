@@ -135,7 +135,7 @@
     <rect x="416" y="260" width="728" height="46" rx="12" fill="#0D0D0D"/>
     <rect x="416.75" y="260.75" width="726.5" height="44.5" rx="11.25" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
     <text x="436" y="288" fill="#7A7A7A" font-family="'SFMono-Regular', Consolas, monospace" font-size="13">$</text>
-    <text x="454" y="288" fill="#F5F5F5" font-family="'SFMono-Regular', Consolas, monospace" font-size="13">npx skills add OWNER/karya-ilmiah-aiagent-skills --all --global --copy<tspan class="cursor-blink" fill="#FFFFFF"> ▋</tspan></text>
+    <text x="454" y="288" fill="#F5F5F5" font-family="'SFMono-Regular', Consolas, monospace" font-size="13">npx skills add qiuuuz/writie --all --global --copy<tspan class="cursor-blink" fill="#FFFFFF"> ▋</tspan></text>
   </g>
 
   <!-- Row 5 (y=322): Animated Scanning Hairline -->

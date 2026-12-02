@@ -102,7 +102,7 @@ document.querySelectorAll("[data-copy-target]").forEach((btn) => {
 document.querySelectorAll("[data-copy-skill]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const skill = btn.getAttribute("data-copy-skill");
-    copyText(`npx skills add OWNER/karya-ilmiah-aiagent-skills --skill ${skill} --agent '*' --global --copy -y`);
+    copyText(`npx skills add qiuuuz/writie --skill ${skill} --agent '*' --global --copy -y`);
   });
 });
 

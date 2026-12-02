@@ -37,7 +37,7 @@
 
 ## Interactive 3D Web Showcase
 
-> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app) *(replace placeholder after deploying [`/web`](./web/README.md))*
+> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app) *(replace placeholder after deploying [`/web`](./writie-web/README.md))*
 
 <div align="center">
   <a href="https://YOUR-WRITIE-URL.vercel.app">
@@ -63,13 +63,13 @@
 ### Install all 6 skills globally (All Supported AI Agents)
 
 ```bash
-npx skills add OWNER/karya-ilmiah-aiagent-skills --all --global --copy
+npx skills add qiuuuz/writie --all --global --copy
 ```
 
 ### Install a single specialist skill
 
 ```bash
-npx skills add OWNER/karya-ilmiah-aiagent-skills --skill literature-intelligence --agent '*' --global --copy -y
+npx skills add qiuuuz/writie --skill literature-intelligence --agent '*' --global --copy -y
 ```
 
 ### Install from a local clone or as a Native Plugin
@@ -152,4 +152,4 @@ karya-ilmiah-aiagent-skills/
 ```
 
 - **Menjalankan Web 3D secara lokal:** `node web/server.mjs` → buka `http://localhost:4173`.
-- **Men-deploy Web 3D & Mengganti Link Placeholder:** Lihat panduan lengkap di [`web/README.md`](./web/README.md). Setelah tayang, cukup ganti placeholder `https://YOUR-WRITIE-URL.vercel.app` pada `README.md`, `plugin.json`, dan `web/index.html`.
+- **Men-deploy Web 3D & Mengganti Link Placeholder:** Lihat panduan lengkap di [`writie-web/README.md`](./writie-web/README.md). Setelah tayang, cukup ganti placeholder `https://YOUR-WRITIE-URL.vercel.app` pada `README.md`, `plugin.json`, dan `web/index.html`.
