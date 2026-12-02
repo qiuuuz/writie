@@ -11,7 +11,18 @@ description: >-
 
 # Skripsi (S1), Tesis (S2), & Disertasi (S3) Suite (`skripsi-tesis-disertasi`)
 
-Supervise, draft, revise, format, and audit academic degree manuscripts across **Undergraduate (S1 — KKNI Level 6)**, **Master's (S2 — KKNI Level 8)**, and **Doctoral (S3 — KKNI Level 9)** programs in Indonesia and abroad.
+Supervise, draft, revise, format, and audit academic degree manuscripts across **Undergraduate (S1 — KKNI Level 6)**, **Master's (S2 — KKNI Level 8)**, and **Doctoral (S3 — KKNI Level 9)** programs across all faculties (STEM, Medicine, Economics, Social-Humanities, Education, Law, Islamic Studies).
+
+## 0. Non-Waivable Hard Floor (Read Before Writing Any Line!)
+
+1. **MANDATORY REAL SEARCH FIRST (Zero Fabricated Data/Refs):** Before drafting any chapter, run `scholar_cli.py search` + `verify-doi` + `fetch-bib` AND `scholar_cli.py worldbank` / `search_web` for real background statistics! Never invent survey respondents, SPSS/SEM outputs, or fake BPS numbers. If primary data is not yet collected, build *Proposal (Bab I–III)* or use real secondary public datasets / explicit `[[DATA PRIMER BELUM DIKUMPULKAN]]` markers.
+2. **100% PURE BLACK (`#000000`) & `Times New Roman` LOCK:** Strip Word's default blue `#2F5496` headings, `themeColor`, highlights, and colored table cells! Every heading, paragraph, caption, and table MUST be `#000000` black `Times New Roman` (unless the campus guide explicitly mandates another font), with monochrome **Tabel Terbuka** (horizontal top, header-bottom, and bottom borders only).
+3. **ZERO ACADEMIC AI-SLOP:** Write dense, multi-sentence analytical paragraphs synthesizing multiple sources. **Strictly forbidden**: *"Di era perkembangan teknologi yang semakin pesat..."*, *"Revolusi Industri 4.0"*, blog-style bullet lists with `**Bold Labels:**` inside chapters, em-dash (`—`) spam, or raw `**markdown**` leaked into `.docx`.
+4. **MANDATORY BLOCKING GATE (`academic_sloplint.py`):** Before delivering any `.docx`, you **MUST** run:
+   ```bash
+   python scripts/academic_sloplint.py output.docx --fix-docx --open-tables
+   ```
+   Fix every `[FAIL]` until `academic_sloplint.py` exits with `PASS (code 0)`!
 
 ## 1. Identify Degree Tier, Milestone Stage & Authoring Environment
 

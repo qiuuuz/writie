@@ -2,17 +2,21 @@
 
 Use these recipes whenever generating or editing `.docx` manuscripts programmatically (`python-docx`, `docx` npm, or raw OOXML) so output files open cleanly in Microsoft Word without hidden layout bugs.
 
-## 1. Set All Four OOXML Font Slots (Prevent Calibri Fallback)
+## 1. Lock 100% `#000000` Black Ink & All Four `Times New Roman` Font Slots (Kill Word Blue & Calibri!)
 
-In `python-docx`, `style.font.name = "Times New Roman"` sets only `w:ascii` and `w:hAnsi`, leaving East Asian and Complex Script slots on Word's theme font (`Calibri` / `Times` mismatch). Always set all four attributes on `w:rFonts`:
+In `python-docx`, built-in `Heading 1–9`, `Title`, and `Subtitle` carry **blue `#2F5496` (`w:themeColor="accent1"`)** and **Calibri Light (`w:asciiTheme`)**! Setting `style.font.name` alone leaves East Asian/Complex Script theme fonts and blue heading colors intact. Always lock every style AND run `academic_sloplint.py output.docx --fix-docx --open-tables` right after saving:
 
 ```python
+from docx.shared import Pt, RGBColor
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-def set_style_font(style, font_name: str, size_pt: float):
+def set_style_monochrome_tnr(style, size_pt: float, font_name: str = "Times New Roman"):
+    if not hasattr(style, "font"):
+        return
     style.font.name = font_name
     style.font.size = Pt(size_pt)
+    style.font.color.rgb = RGBColor(0, 0, 0)
     rPr = style.element.get_or_add_rPr()
     rFonts = rPr.find(qn("w:rFonts"))
     if rFonts is None:
@@ -20,10 +24,15 @@ def set_style_font(style, font_name: str, size_pt: float):
         rPr.insert(0, rFonts)
     for attr in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
         rFonts.set(qn(attr), font_name)
-    # Remove theme-font overrides if present in default template
     for theme_attr in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
         if qn(theme_attr) in rFonts.attrib:
             del rFonts.attrib[qn(theme_attr)]
+    color_el = rPr.find(qn("w:color"))
+    if color_el is not None:
+        color_el.set(qn("w:val"), "000000")
+        for c_attr in ("w:themeColor", "w:themeTint", "w:themeShade"):
+            if qn(c_attr) in color_el.attrib:
+                del color_el.attrib[qn(c_attr)]
 ```
 
 ## 2. Reset Hidden Paragraph Spacing on `Normal` Style

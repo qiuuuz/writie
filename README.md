@@ -124,7 +124,8 @@ curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | b
 | **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `300–600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py` |
 | **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst | `audit_docx.py` |
 | **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion, Cover Letters, Highlights, CRediT, & Reviewer Response Matrices | `audit_docx.py` |
-| **06** | [`hibah-pkm-proposal`](./skills/hibah-pkm-proposal/SKILL.md) | **Competitive Grants & Student PKM** — DRTPM BIMA Kemdiktisaintek, BRIN/RIIM LPDP, & PKM Belmawa/PIMNAS (TRL/TKT 1–9, Roadmaps, SBM Budgets, anti-disqualification gates) | `audit_docx.py` |
+| **06** | [`hibah-pkm-proposal`](./skills/hibah-pkm-proposal/SKILL.md) | **Competitive Grants & Student PKM** — DRTPM BIMA Kemdiktisaintek, BRIN/RIIM LPDP, & PKM Belmawa/PIMNAS (TRL/TKT 1–9, Roadmaps, SBM Budgets, anti-disqualification gates) | `academic_sloplint.py`, `audit_docx.py` |
+| **07** | [`makalah-buku-kebijakan`](./skills/makalah-buku-kebijakan/SKILL.md) | **Course Papers, Field/Lab Reports, ISBN Books & Policy** — *Makalah Kuliah*, *Laporan KP/Magang/Praktikum*, *Buku Monograf/Referensi/Ajar ISBN*, *Policy Brief*, & *Naskah Akademik RUU/Raperda* | `academic_sloplint.py`, `audit_docx.py` |
 
 ---
 
@@ -136,15 +137,17 @@ Every bundled verifier runs out of the box on Windows, macOS, and Linux with **z
 # 1. Probe local compilers (Pandoc, Quarto, TeX, LibreOffice) & scholarly API status
 python skills/karya-ilmiah-router/scripts/env_doctor.py
 
-# 2. Search real papers (e.g. Indonesian institutional works), verify DOIs & check Retraction Watch
+# 2. Search real papers, fetch World Bank / BPS official Indonesian statistics & verify DOIs
 python skills/literature-intelligence/scripts/scholar_cli.py search "kepatuhan pajak UMKM" --indonesia --limit 5
+python skills/literature-intelligence/scripts/scholar_cli.py worldbank --country IDN --indicator SL.UEM.TOTL.ZS --years 8
 python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
 python skills/literature-intelligence/scripts/scholar_cli.py fetch-bib 10.1038/s41586-021-03819-2 --out references/references.bib
 
 # 3. Recompute two-tailed p-values from reported t, F, r, chi2, Z statistics (statcheck-style)
 python skills/profesor-research-mentor/scripts/stat_and_consistency_check.py manuscript/bab4.docx
 
-# 4. Inspect Word .docx sections, margins, 4-slot XML fonts, fields & unresolved placeholders
+# 4. Enforce 100% #000000 black ink, 4-slot Times New Roman, Tabel Terbuka & zero AI-slop clichés
+python skills/skripsi-tesis-disertasi/scripts/academic_sloplint.py submission/skripsi-final.docx --fix-docx --open-tables
 python skills/skripsi-tesis-disertasi/scripts/audit_docx.py submission/skripsi-final.docx
 ```
 

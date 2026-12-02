@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+"""writie Academic Sloplint & Deterministic OOXML Monochrome/Font Surgeon.
+
+Hard-gate quality & formatting enforcer for scholarly manuscripts (.docx, .md, .qmd, .tex, .typ).
+Runs on 100% Python 3 standard library (zero pip dependencies).
+
+What it enforces & repairs:
+1. ZERO UNAUTHORIZED COLORS (.docx): Strips Word's default blue (#2F5496) headings, themeColor
+   attributes, highlights, and colored table header fills—forcing 100% #000000 black ink!
+2. STRICT FONT LOCK (.docx): Forces 'Times New Roman' (or explicit --font) across docDefaults,
+   all styles (Normal, Heading 1-9, Title, Caption, Bibliography, Footnote), and all runs,
+   removing asciiTheme/hAnsiTheme/eastAsiaTheme/cstheme (kills Calibri/Aptos/Cambria leaks!).
+3. OPEN ACADEMIC TABLES (--open-tables): Converts boxy/colored tables into crisp black-and-white
+   academic open-border tables (Tabel Terbuka / booktabs: top, header-bottom, bottom rules only).
+4. ANTI-AI-SLOP PROSE GATE (ID + EN): Fails manuscripts containing LLM cliché phrases, blog-style
+   bullet-point walls inside academic chapters, bolded list lead-ins ('- **Poin:** ...'), em-dash
+   abuse, emojis, or raw leaked Markdown syntax ('**bold**', '###') inside Word runs.
+5. EVIDENCE & CITATION DENSITY GATE: Flags uncited empirical claims, unresolved placeholders,
+   and shallow paragraph length.
+
+Usage:
+    python scripts/academic_sloplint.py manuscript.docx --fix-docx --open-tables
+    python scripts/academic_sloplint.py paper.qmd --bib references/references.bib
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+from typing import Any
+
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+NS = {"w": W_NS}
+ET.register_namespace("w", W_NS)
+
+
+def qn(tag: str) -> str:
+    return f"{{{W_NS}}}{tag}"
+
+
+# --- Banned AI-Slop Phrases (Indonesian & English Academic Clichés) ---
+AI_SLOP_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("ID cliché opener ('Di era ... pesat')", re.compile(r"\bdi era\s+(?:digital|globalisasi|modern|teknologi)\b[^.]{0,60}\bpesat\b", re.I)),
+    ("ID cliché ('perkembangan zaman/teknologi yang begitu/semakin pesat')", re.compile(r"\bperkembangan\s+(?:zaman|teknologi|ilmu pengetahuan)\s+yang\s+(?:begitu|sangat|semakin)\s+pesat\b", re.I)),
+    ("ID cliché ('Revolusi Industri 4.0 / Society 5.0' filler)", re.compile(r"\brevolusi industri 4\.0\s+dan\s+society 5\.0\b", re.I)),
+    ("ID filler ('Penting untuk dicatat bahwa')", re.compile(r"\bpenting\s+(?:untuk\s+)?dicatat\s+bahwa\b", re.I)),
+    ("ID filler ('Perlu digarisbawahi bahwa')", re.compile(r"\bperlu\s+digarisbawahi\s+bahwa\b", re.I)),
+    ("ID filler ('Tak dapat dipungkiri bahwa')", re.compile(r"\b(?:tak|tidak)\s+dapat\s+dipungkiri\s+bahwa\b", re.I)),
+    ("ID vague weasel ('Banyak penelitian menunjukkan' without citation)", re.compile(r"\bbanyak\s+penelitian\s+(?:yang\s+)?(?:menunjukkan|membuktikan|menyatakan)\b(?![^.;]{0,50}[\(\[\d])", re.I)),
+    ("ID AI tricolon ('cepat, tepat, dan akurat')", re.compile(r"\bcepat,\s*tepat,\s*dan\s*akurat\b", re.I)),
+    ("ID AI closer ('Secara keseluruhan, dapat disimpulkan')", re.compile(r"\bsecara\s+keseluruhan,\s+dapat\s+disimpulkan\b", re.I)),
+    ("EN AI slop ('In today's rapidly evolving')", re.compile(r"\bin\s+today['’]?s\s+(?:rapidly\s+)?(?:evolving|changing|digital|fast-paced)\b", re.I)),
+    ("EN AI slop ('delve / delves / delving')", re.compile(r"\bdelv(?:e|es|ed|ing)\b", re.I)),
+    ("EN AI slop ('tapestry / symphony / beacon / testament to')", re.compile(r"\b(?:rich\s+tapestry|testament\s+to|beacon\s+of|symphony\s+of)\b", re.I)),
+    ("EN AI slop ('pivotal / crucial / paramount role' cliché)", re.compile(r"\bplays\s+a\s+(?:pivotal|paramount|vital|crucial)\s+role\s+in\s+shaping\b", re.I)),
+    ("EN AI slop ('underscores / showcasing the importance')", re.compile(r"\b(?:underscores|showcasing)\s+the\s+(?:critical\s+)?importance\s+of\b", re.I)),
+    ("EN AI slop ('It is important/worth noting that')", re.compile(r"\bit\s+is\s+(?:important\s+to\s+note|worth\s+noting)\s+that\b", re.I)),
+    ("EN AI slop ('comprehensive overview / holistic approach' filler)", re.compile(r"\ba\s+holistic\s+and\s+comprehensive\s+approach\b", re.I)),
+    ("EN AI slop ('Moreover, ... Furthermore, ... Additionally' chain)", re.compile(r"\bmoreover,[^.]+\.\s*furthermore,\b", re.I)),
+]
+
+RAW_MARKDOWN_IN_DOCX_RE = re.compile(r"(\*\*[^*]{2,60}\*\*|^#{1,6}\s+\S|`[^`]{2,40}`)", re.M)
+EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+PLACEHOLDER_RE = re.compile(r"\[\[[^\]]+\]\]|\[(?:TODO|TBD|DATA NEEDED|SOURCE TO VERIFY|CITATION NEEDED)[^\]]*\]", re.I)
+CITATION_CUE_RE = re.compile(
+    r"(\([A-Z][A-Za-zÀ-ÿ'`\-]+(?:\s+(?:et\s+al\.|dkk\.|&\s+[A-Z][A-Za-zÀ-ÿ'`\-]+))?,\s*\d{4}[a-z]?\)|\[\d+(?:\s*[-,]\s*\d+)*\]|@[a-zA-Z0-9_:\-]{4,}|\\cite[a-zA-Z]*\{)"
+)
+EMPIRICAL_NUMBER_CLAIM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|persen|percent|responden|participants|pasien|sampel)\b", re.I)
+
+
+def _force_rpr_monochrome_and_font(r_pr: ET.Element, target_font: str) -> int:
+    """Forces 4-slot font and #000000 color on a w:rPr element, stripping theme overrides."""
+    fixes = 0
+    r_fonts = r_pr.find("w:rFonts", NS)
+    if r_fonts is None:
+        r_fonts = ET.SubElement(r_pr, qn("rFonts"))
+        fixes += 1
+
+    for slot in ("ascii", "hAnsi", "eastAsia", "cs"):
+        if r_fonts.get(qn(slot)) != target_font:
+            r_fonts.set(qn(slot), target_font)
+            fixes += 1
+
+    for theme_attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+        if qn(theme_attr) in r_fonts.attrib:
+            del r_fonts.attrib[qn(theme_attr)]
+            fixes += 1
+
+    color_el = r_pr.find("w:color", NS)
+    if color_el is None:
+        color_el = ET.SubElement(r_pr, qn("color"))
+        color_el.set(qn("val"), "000000")
+        fixes += 1
+    else:
+        val = (color_el.get(qn("val")) or "").upper()
+        if val not in {"000000", "AUTO"} or qn("themeColor") in color_el.attrib:
+            color_el.set(qn("val"), "000000")
+            fixes += 1
+        for attr in ("themeColor", "themeTint", "themeShade"):
+            if qn(attr) in color_el.attrib:
+                del color_el.attrib[qn(attr)]
+                fixes += 1
+
+    highlight = r_pr.find("w:highlight", NS)
+    if highlight is not None:
+        r_pr.remove(highlight)
+        fixes += 1
+
+    shd = r_pr.find("w:shd", NS)
+    if shd is not None:
+        r_pr.remove(shd)
+        fixes += 1
+
+    return fixes
+
+
+def _make_border(tag: str, val: str, sz: str = "6", color: str = "000000") -> ET.Element:
+    el = ET.Element(qn(tag))
+    el.set(qn("val"), val)
+    if val != "none":
+        el.set(qn("sz"), sz)
+        el.set(qn("space"), "0")
+        el.set(qn("color"), color)
+    return el
+
+
+def _apply_open_table_borders(tbl: ET.Element) -> int:
+    """Converts any Word table into a pure black-and-white open-border academic table (Tabel Terbuka)."""
+    fixes = 0
+    tbl_pr = tbl.find("w:tblPr", NS)
+    if tbl_pr is None:
+        tbl_pr = ET.Element(qn("tblPr"))
+        tbl.insert(0, tbl_pr)
+
+    # Remove table style look overrides that inject colored banding
+    tbl_borders = tbl_pr.find("w:tblBorders", NS)
+    if tbl_borders is not None:
+        tbl_pr.remove(tbl_borders)
+    tbl_borders = ET.SubElement(tbl_pr, qn("tblBorders"))
+    tbl_borders.append(_make_border("top", "single", "8"))
+    tbl_borders.append(_make_border("left", "none"))
+    tbl_borders.append(_make_border("bottom", "single", "8"))
+    tbl_borders.append(_make_border("right", "none"))
+    tbl_borders.append(_make_border("insideH", "none"))
+    tbl_borders.append(_make_border("insideV", "none"))
+    fixes += 1
+
+    rows = tbl.findall("w:tr", NS)
+    for r_idx, tr in enumerate(rows):
+        tr_pr = tr.find("w:trPr", NS)
+        if tr_pr is None:
+            tr_pr = ET.Element(qn("trPr"))
+            tr.insert(0, tr_pr)
+        if tr_pr.find("w:cantSplit", NS) is None:
+            ET.SubElement(tr_pr, qn("cantSplit"))
+        if r_idx == 0 and len(rows) > 1 and tr_pr.find("w:tblHeader", NS) is None:
+            ET.SubElement(tr_pr, qn("tblHeader"))
+
+        for tc in tr.findall("w:tc", NS):
+            tc_pr = tc.find("w:tcPr", NS)
+            if tc_pr is None:
+                tc_pr = ET.Element(qn("tcPr"))
+                tc.insert(0, tc_pr)
+            # Strip any colored cell shading
+            shd = tc_pr.find("w:shd", NS)
+            if shd is not None:
+                tc_pr.remove(shd)
+                fixes += 1
+            tc_borders = tc_pr.find("w:tcBorders", NS)
+            if tc_borders is not None:
+                tc_pr.remove(tc_borders)
+            if r_idx == 0:
+                tc_borders = ET.SubElement(tc_pr, qn("tcBorders"))
+                tc_borders.append(_make_border("top", "single", "8"))
+                tc_borders.append(_make_border("bottom", "single", "6"))
+                tc_borders.append(_make_border("left", "none"))
+                tc_borders.append(_make_border("right", "none"))
+    return fixes
+
+
+def sanitize_docx_in_place(path: Path, target_font: str = "Times New Roman", open_tables: bool = True) -> int:
+    """Surgically rewrites .docx XML to enforce 100% #000000 ink, target_font, and clean tables."""
+    total_fixes = 0
+    tmp_fd, tmp_name = tempfile.mkstemp(suffix=".docx")
+    import os
+    os.close(tmp_fd)
+    tmp_path = Path(tmp_name)
+
+    xml_targets_re = re.compile(r"^word/(document|styles|header\d*|footer\d*|footnotes|endnotes)\.xml$")
+
+    try:
+        with zipfile.ZipFile(path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                raw = zin.read(item.filename)
+                if not xml_targets_re.match(item.filename):
+                    if item.filename == "word/settings.xml":
+                        s_root = ET.fromstring(raw)
+                        if s_root.find("w:updateFields", NS) is None:
+                            uf = ET.SubElement(s_root, qn("updateFields"))
+                            uf.set(qn("val"), "true")
+                            total_fixes += 1
+                            raw = ET.tostring(s_root, encoding="utf-8", xml_declaration=True)
+                    zout.writestr(item, raw)
+                    continue
+
+                root = ET.fromstring(raw)
+
+                if item.filename == "word/styles.xml":
+                    # 1. Fix docDefaults
+                    doc_defs = root.find("w:docDefaults", NS)
+                    if doc_defs is None:
+                        doc_defs = ET.Element(qn("docDefaults"))
+                        root.insert(0, doc_defs)
+                    rpr_def = doc_defs.find("w:rPrDefault", NS)
+                    if rpr_def is None:
+                        rpr_def = ET.SubElement(doc_defs, qn("rPrDefault"))
+                    r_pr = rpr_def.find("w:rPr", NS)
+                    if r_pr is None:
+                        r_pr = ET.SubElement(rpr_def, qn("rPr"))
+                    total_fixes += _force_rpr_monochrome_and_font(r_pr, target_font)
+
+                    # 2. Fix every paragraph/character/table style
+                    for style in root.findall("w:style", NS):
+                        st_rpr = style.find("w:rPr", NS)
+                        if st_rpr is None:
+                            st_rpr = ET.SubElement(style, qn("rPr"))
+                        total_fixes += _force_rpr_monochrome_and_font(st_rpr, target_font)
+                        # Remove paragraph background shading on styles
+                        st_ppr = style.find("w:pPr", NS)
+                        if st_ppr is not None:
+                            p_shd = st_ppr.find("w:shd", NS)
+                            if p_shd is not None:
+                                st_ppr.remove(p_shd)
+                                total_fixes += 1
+                            # Remove colored paragraph borders (e.g. Word blue bottom border on Title/Headings)
+                            p_bdr = st_ppr.find("w:pBdr", NS)
+                            if p_bdr is not None:
+                                for b_el in list(p_bdr):
+                                    if qn("color") in b_el.attrib and b_el.get(qn("color"), "").upper() not in {"000000", "AUTO"}:
+                                        b_el.set(qn("color"), "000000")
+                                    if qn("themeColor") in b_el.attrib:
+                                        del b_el.attrib[qn("themeColor")]
+                else:
+                    # Content XML: scrub every paragraph rPr, run rPr, paragraph shading, and table
+                    for p in root.findall(".//w:p", NS):
+                        p_pr = p.find("w:pPr", NS)
+                        if p_pr is not None:
+                            p_shd = p_pr.find("w:shd", NS)
+                            if p_shd is not None:
+                                p_pr.remove(p_shd)
+                                total_fixes += 1
+                            p_rpr = p_pr.find("w:rPr", NS)
+                            if p_rpr is not None:
+                                total_fixes += _force_rpr_monochrome_and_font(p_rpr, target_font)
+
+                    for r in root.findall(".//w:r", NS):
+                        r_pr = r.find("w:rPr", NS)
+                        if r_pr is None:
+                            r_pr = ET.Element(qn("rPr"))
+                            r.insert(0, r_pr)
+                        total_fixes += _force_rpr_monochrome_and_font(r_pr, target_font)
+
+                    for tc_pr in root.findall(".//w:tcPr", NS):
+                        shd = tc_pr.find("w:shd", NS)
+                        if shd is not None:
+                            fill = (shd.get(qn("fill")) or "").upper()
+                            if fill not in {"", "AUTO", "FFFFFF"}:
+                                tc_pr.remove(shd)
+                                total_fixes += 1
+
+                    if open_tables and item.filename == "word/document.xml":
+                        for tbl in root.findall(".//w:tbl", NS):
+                            total_fixes += _apply_open_table_borders(tbl)
+
+                new_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+                zout.writestr(item, new_bytes)
+
+        shutil.move(str(tmp_path), str(path))
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+    return total_fixes
+
+
+def audit_docx_visual_tokens(path: Path, target_font: str) -> tuple[list[str], dict[str, Any]]:
+    """Checks .docx XML for non-black colors, theme fonts, wrong fonts, or colored table cells."""
+    fails: list[str] = []
+    non_black_colors: set[str] = set()
+    wrong_fonts: set[str] = set()
+    theme_font_leaks = 0
+    colored_cells = 0
+    bullet_paragraphs = 0
+    bold_bullet_leadins = 0
+    paragraphs_text: list[str] = []
+
+    with zipfile.ZipFile(path, "r") as zf:
+        names = set(zf.namelist())
+        for part in sorted(names):
+            if not re.match(r"^word/(document|styles|header\d*|footer\d*)\.xml$", part):
+                continue
+            root = ET.fromstring(zf.read(part))
+
+            for c_el in root.findall(".//w:color", NS):
+                val = (c_el.get(qn("val")) or "").upper()
+                has_theme = qn("themeColor") in c_el.attrib
+                if (val and val not in {"000000", "AUTO"}) or has_theme:
+                    non_black_colors.add(f"{val or 'theme'}{'(themeColor)' if has_theme else ''} in {part}")
+
+            for hi_el in root.findall(".//w:highlight", NS):
+                non_black_colors.add(f"highlight:{hi_el.get(qn('val'))} in {part}")
+
+            for rf in root.findall(".//w:rFonts", NS):
+                for t_attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+                    if qn(t_attr) in rf.attrib:
+                        theme_font_leaks += 1
+                for slot in ("ascii", "hAnsi"):
+                    f_val = rf.get(qn(slot))
+                    if f_val and f_val.lower() != target_font.lower():
+                        # Allow symbol/math fonts only if explicitly math, otherwise flag
+                        if f_val.lower() not in {"symbol", "cambria math"}:
+                            wrong_fonts.add(f"{f_val} ({part})")
+
+            for shd in root.findall(".//w:shd", NS):
+                fill = (shd.get(qn("fill")) or "").upper()
+                if fill and fill not in {"AUTO", "FFFFFF", "000000"}:
+                    colored_cells += 1
+
+            if part == "word/document.xml":
+                body = root.find("w:body", NS)
+                if body is not None:
+                    for p in body.findall("w:p", NS):
+                        txt = "".join(t.text or "" for t in p.findall(".//w:t", NS)).strip()
+                        if txt:
+                            paragraphs_text.append(txt)
+                        p_pr = p.find("w:pPr", NS)
+                        is_list = p_pr is not None and p_pr.find("w:numPr", NS) is not None
+                        starts_bullet = bool(re.match(r"^[•\-–\*]\s+", txt))
+                        if is_list or starts_bullet:
+                            bullet_paragraphs += 1
+                            # Check AI-slop bold lead-in inside list item: "**Label:** explanation"
+                            runs = p.findall("w:r", NS)
+                            if runs:
+                                r0_pr = runs[0].find("w:rPr", NS)
+                                r0_txt = "".join(t.text or "" for t in runs[0].findall("w:t", NS)).strip()
+                                if r0_pr is not None and r0_pr.find("w:b", NS) is not None and ":" in r0_txt:
+                                    bold_bullet_leadins += 1
+
+    if non_black_colors:
+        fails.append(
+            f"COLOR VIOLATION: Found non-black text/heading colors ({', '.join(sorted(non_black_colors)[:6])}). "
+            "Run with --fix-docx to force 100% #000000 black."
+        )
+    if theme_font_leaks > 0:
+        fails.append(
+            f"THEME FONT LEAK: Found {theme_font_leaks} w:rFonts element(s) with Calibri/Cambria theme attributes. "
+            "Run with --fix-docx to strip theme fonts."
+        )
+    if wrong_fonts:
+        fails.append(
+            f"FONT VIOLATION: Expected '{target_font}', but found: {', '.join(sorted(wrong_fonts)[:6])}. "
+            "Run with --fix-docx to unify fonts."
+        )
+    if colored_cells > 0:
+        fails.append(
+            f"COLORED SHADING VIOLATION: Found {colored_cells} colored table/paragraph shading element(s). "
+            "Academic manuscripts must use monochrome open-border tables (--fix-docx --open-tables)."
+        )
+
+    meta = {
+        "paragraphs_text": paragraphs_text,
+        "bullet_paragraphs": bullet_paragraphs,
+        "bold_bullet_leadins": bold_bullet_leadins,
+    }
+    return fails, meta
+
+
+def audit_prose_and_evidence(
+    paragraphs: list[str],
+    is_docx: bool,
+    bullet_count: int,
+    bold_leadin_count: int,
+    bib_path: Path | None,
+    min_words: int,
+) -> tuple[list[str], list[str], dict[str, Any]]:
+    fails: list[str] = []
+    warnings: list[str] = []
+
+    full_text = "\n".join(paragraphs)
+    words = full_text.split()
+    word_count = len(words)
+
+    # 1. AI-Slop Phrase Detection
+    slop_hits: list[str] = []
+    for p_idx, para in enumerate(paragraphs, start=1):
+        for label, pattern in AI_SLOP_PATTERNS:
+            m = pattern.search(para)
+            if m:
+                slop_hits.append(f"P{p_idx} [{label}]: \"{m.group(0)}\"")
+        if is_docx:
+            md_m = RAW_MARKDOWN_IN_DOCX_RE.search(para)
+            if md_m:
+                fails.append(f"RAW MARKDOWN LEAK IN DOCX (Paragraph {p_idx}): '{md_m.group(0)}' — format via Word runs/styles, never raw ** or ##!")
+        em_m = EMOJI_RE.search(para)
+        if em_m:
+            fails.append(f"EMOJI IN ACADEMIC PROSE (Paragraph {p_idx}): '{em_m.group(0)}' is forbidden.")
+
+    if slop_hits:
+        fails.append(
+            f"AI-SLOP CLICHÉ PHRASES DETECTED ({len(slop_hits)} hit(s)): " + " | ".join(slop_hits[:5])
+        )
+
+    # 2. Blog-Style Bullet Spam & Bold Lead-Ins
+    total_p = max(len(paragraphs), 1)
+    if not is_docx:
+        bullet_count = sum(1 for p in paragraphs if re.match(r"^(?:[-*+]\s+|\d+\.\s+)", p))
+        bold_leadin_count = sum(1 for p in paragraphs if re.match(r"^(?:[-*+]\s+|\d+\.\s+)\*\*[^*]+:\*\*", p))
+
+    if bold_leadin_count >= 3:
+        fails.append(
+            f"AI-SLOP BLOG BULLETS: Found {bold_leadin_count} bullet items with '**Bold Title:** explanation' pattern. "
+            "Rewrite into continuous, cohesive academic paragraphs!"
+        )
+    if total_p >= 12 and (bullet_count / total_p) > 0.28:
+        fails.append(
+            f"EXCESSIVE BULLET LISTS: {bullet_count} of {total_p} paragraphs ({bullet_count*100//total_p}%) are list items. "
+            "Scholarly manuscripts require analytical paragraphs, not slide-deck bullet lists."
+        )
+
+    # 3. Em-Dash Overuse
+    em_dashes = full_text.count("—")
+    if word_count > 200 and (em_dashes / (word_count / 1000.0)) > 4.0:
+        warnings.append(
+            f"High em-dash ('—') frequency ({em_dashes} in {word_count} words). Replace AI-style em-dashes with commas, parentheses, or clauses."
+        )
+
+    # 4. Citations & Real Evidence Check
+    citation_matches = CITATION_CUE_RE.findall(full_text)
+    empirical_claims = EMPIRICAL_NUMBER_CLAIM_RE.findall(full_text)
+    placeholders = PLACEHOLDER_RE.findall(full_text)
+
+    if word_count >= 400 and len(citation_matches) == 0:
+        fails.append(
+            "ZERO CITATIONS DETECTED in manuscript >= 400 words. Every academic work must cite real verified sources (via scholar_cli.py)!"
+        )
+    if empirical_claims and len(citation_matches) == 0 and not placeholders:
+        fails.append(
+            f"UNVERIFIED DATA CLAIM RISK: Found {len(empirical_claims)} quantitative/sample claim(s) ({', '.join(empirical_claims[:3])}) "
+            "with ZERO citations or [[DATA NEEDED]] markers. Never invent statistics!"
+        )
+
+    if bib_path is not None:
+        if not bib_path.exists():
+            fails.append(f"Bibliography file '{bib_path}' does not exist—run scholar_cli.py fetch-bib first!")
+        else:
+            bib_txt = bib_path.read_text(encoding="utf-8", errors="replace")
+            bib_entries = len(re.findall(r"@\w+\s*\{", bib_txt))
+            if bib_entries == 0:
+                fails.append(f"Bibliography '{bib_path}' has 0 verified BibTeX entries!")
+
+    if min_words > 0 and word_count < min_words:
+        fails.append(
+            f"SHALLOW DEPTH: Manuscript has only {word_count} words (minimum expected: {min_words}). Develop full theoretical & analytical depth."
+        )
+
+    if placeholders:
+        warnings.append(
+            f"Contains {len(placeholders)} explicit placeholder(s) ({', '.join(placeholders[:4])}) — keep labeled as DRAFT, not final."
+        )
+
+    stats = {
+        "words": word_count,
+        "paragraphs": len(paragraphs),
+        "citation_cues_found": len(citation_matches),
+        "bullet_paragraphs": bullet_count,
+        "bold_bullet_leadins": bold_leadin_count,
+        "em_dashes": em_dashes,
+        "placeholders": len(placeholders),
+    }
+    return fails, warnings, stats
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Hard-gate Academic Anti-Slop, Monochrome & Font Enforcer.")
+    parser.add_argument("manuscript", type=Path, help="Path to .docx, .md, .qmd, .tex, or .typ manuscript")
+    parser.add_argument("--font", default="Times New Roman", help="Required typeface (default: 'Times New Roman')")
+    parser.add_argument("--fix-docx", action="store_true", help="Auto-sanitize .docx XML to #000000 black & target font")
+    parser.add_argument("--open-tables", action="store_true", help="With --fix-docx, convert all tables to monochrome Tabel Terbuka")
+    parser.add_argument("--allow-color", action="store_true", help="Waive strict #000000 text check if target journal explicitly requires color")
+    parser.add_argument("--bib", type=Path, default=None, help="Require verified references.bib file")
+    parser.add_argument("--min-words", type=int, default=0, help="Enforce minimum word count threshold")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+
+    if not args.manuscript.exists():
+        print(f"ERROR: File not found: {args.manuscript}", file=sys.stderr)
+        return 1
+
+    is_docx = args.manuscript.suffix.lower() == ".docx"
+    fixes_applied = 0
+
+    if is_docx and args.fix_docx:
+        fixes_applied = sanitize_docx_in_place(args.manuscript, target_font=args.font, open_tables=args.open_tables)
+
+    all_fails: list[str] = []
+    if is_docx:
+        v_fails, meta = audit_docx_visual_tokens(args.manuscript, target_font=args.font)
+        if args.allow_color:
+            v_fails = [f for f in v_fails if not f.startswith(("COLOR VIOLATION", "COLORED SHADING"))]
+        all_fails.extend(v_fails)
+        paragraphs = meta["paragraphs_text"]
+        b_cnt, bl_cnt = meta["bullet_paragraphs"], meta["bold_bullet_leadins"]
+    else:
+        raw_txt = args.manuscript.read_text(encoding="utf-8", errors="replace")
+        # Strip YAML frontmatter for prose scan
+        raw_body = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n", "", raw_txt, flags=re.S)
+        paragraphs = [ln.strip() for ln in raw_body.splitlines() if ln.strip() and not ln.strip().startswith(("%", "//"))]
+        b_cnt, bl_cnt = 0, 0
+
+    p_fails, warnings, stats = audit_prose_and_evidence(
+        paragraphs=paragraphs,
+        is_docx=is_docx,
+        bullet_count=b_cnt,
+        bold_leadin_count=bl_cnt,
+        bib_path=args.bib,
+        min_words=args.min_words,
+    )
+    all_fails.extend(p_fails)
+
+    passed = len(all_fails) == 0
+    report = {
+        "file": str(args.manuscript),
+        "status": "PASS" if passed else "FAIL",
+        "xml_fixes_applied": fixes_applied,
+        "required_font": args.font,
+        "stats": stats,
+        "failures": all_fails,
+        "warnings": warnings,
+    }
+
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(f"# writie Academic Sloplint: `{args.manuscript.name}` -> **{'PASS' if passed else 'FAIL'}**\n")
+        if fixes_applied:
+            print(f"- **Auto-Sanitized OOXML Fixes Applied:** `{fixes_applied}` (forced `#000000` black, `{args.font}`, stripped Calibri/blue theme leaks)")
+        print(
+            f"- **Words:** `{stats['words']}` | **Paragraphs:** `{stats['paragraphs']}` | "
+            f"**Citations:** `{stats['citation_cues_found']}` | **Bullets:** `{stats['bullet_paragraphs']}`"
+        )
+        if all_fails:
+            print("\n## BLOCKING FAILURES (Must Fix Before Delivery!)")
+            for idx, f in enumerate(all_fails, 1):
+                print(f"{idx}. [FAIL] {f}")
+        if warnings:
+            print("\n## Warnings")
+            for w in warnings:
+                print(f"- [WARN] {w}")
+        if passed:
+            print("\n- [PASS] Zero unauthorized colors, strict font compliance, zero AI-slop clichés, and citation presence verified.")
+
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

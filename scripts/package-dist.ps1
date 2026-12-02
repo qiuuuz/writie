@@ -1,8 +1,12 @@
 <#
 .SYNOPSIS
-    Migrates/syncs shared assets, validates Markdown relative links & SKILL.md frontmatter,
-    cleans superseded skill folders, and builds all standalone POSIX ZIP archives in dist/.
+    Syncs shared verification scripts & OOXML recipes across document skills,
+    validates YAML frontmatter & Markdown relative links, rebuilds dist/*.zip
+    and writie-web/downloads/*.zip, and optionally syncs installed local agent skills.
 #>
+param(
+    [switch]$SyncLocal
+)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -10,68 +14,32 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $skillsDir = Join-Path $repoRoot "skills"
 $distDir = Join-Path $repoRoot "dist"
+$webDownloadsDir = Join-Path $repoRoot "writie-web\downloads"
 
-# 1. Migrate assets from legacy folders if still present
-$legacySkripsi = Join-Path $skillsDir "skripsi-docx"
-$legacyJurnal  = Join-Path $skillsDir "artikel-jurnal-docx"
+# 1. Sync shared scripts (academic_sloplint.py, audit_docx.py) & docx-ooxml-recipes.md
+$masterThesis = Join-Path $skillsDir "skripsi-tesis-disertasi"
+$canonicalSloplint = Join-Path $masterThesis "scripts\academic_sloplint.py"
+$canonicalAudit    = Join-Path $masterThesis "scripts\audit_docx.py"
+$canonicalRecipes  = Join-Path $masterThesis "references\docx-ooxml-recipes.md"
 
-$newThesis  = Join-Path $skillsDir "skripsi-tesis-disertasi"
-$newJournal = Join-Path $skillsDir "jurnal-prosiding-publikasi"
-$newGrant   = Join-Path $skillsDir "hibah-pkm-proposal"
-
-foreach ($dir in @(
-    (Join-Path $newThesis "references"),
-    (Join-Path $newThesis "scripts"),
-    (Join-Path $newJournal "references"),
-    (Join-Path $newJournal "scripts"),
-    (Join-Path $newGrant "scripts")
+foreach ($docSkill in @(
+    "jurnal-prosiding-publikasi",
+    "hibah-pkm-proposal",
+    "makalah-buku-kebijakan"
 )) {
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
-}
+    $sRoot = Join-Path $skillsDir $docSkill
+    $sScripts = Join-Path $sRoot "scripts"
+    $sRefs    = Join-Path $sRoot "references"
+    New-Item -ItemType Directory -Force -Path $sScripts, $sRefs | Out-Null
 
-if (Test-Path $legacySkripsi) {
-    $srcRecipes = Join-Path $legacySkripsi "references\docx-ooxml-recipes.md"
-    $srcAudit   = Join-Path $legacySkripsi "scripts\audit_docx.py"
-    if (Test-Path $srcRecipes) {
-        Copy-Item $srcRecipes (Join-Path $newThesis "references\docx-ooxml-recipes.md") -Force
-    }
-    if (Test-Path $srcAudit) {
-        Copy-Item $srcAudit (Join-Path $newThesis "scripts\audit_docx.py") -Force
-        Copy-Item $srcAudit (Join-Path $newGrant "scripts\audit_docx.py") -Force
-    }
-    Remove-Item $legacySkripsi -Recurse -Force
-    Write-Host "Migrated & removed legacy folder: skripsi-docx"
+    Copy-Item $canonicalSloplint (Join-Path $sScripts "academic_sloplint.py") -Force
+    Copy-Item $canonicalAudit    (Join-Path $sScripts "audit_docx.py") -Force
+    Copy-Item $canonicalRecipes  (Join-Path $sRefs "docx-ooxml-recipes.md") -Force
 }
+# Also provide academic_sloplint.py inside profesor-research-mentor for manuscript reviews
+Copy-Item $canonicalSloplint (Join-Path $skillsDir "profesor-research-mentor\scripts\academic_sloplint.py") -Force
 
-if (Test-Path $legacyJurnal) {
-    foreach ($refName in @(
-        "universal-principles.md",
-        "international-standards.md",
-        "potensia-template.md",
-        "amplifier-template.md",
-        "docx-ooxml-recipes.md"
-    )) {
-        $srcRef = Join-Path $legacyJurnal "references\$refName"
-        if (Test-Path $srcRef) {
-            Copy-Item $srcRef (Join-Path $newJournal "references\$refName") -Force
-        }
-    }
-    $srcAuditJ = Join-Path $legacyJurnal "scripts\audit_docx.py"
-    if (Test-Path $srcAuditJ) {
-        Copy-Item $srcAuditJ (Join-Path $newJournal "scripts\audit_docx.py") -Force
-    }
-    Remove-Item $legacyJurnal -Recurse -Force
-    Write-Host "Migrated & removed legacy folder: artikel-jurnal-docx"
-}
-
-# Keep shared audit_docx.py synchronized across the 3 document-building skills
-$canonicalAudit = Join-Path $newThesis "scripts\audit_docx.py"
-if (Test-Path $canonicalAudit) {
-    Copy-Item $canonicalAudit (Join-Path $newJournal "scripts\audit_docx.py") -Force
-    Copy-Item $canonicalAudit (Join-Path $newGrant "scripts\audit_docx.py") -Force
-}
-
-# 2. Validate frontmatter and relative links inside every skill
+# 2. Validate YAML frontmatter & Markdown relative links inside all skills
 $linkRegex = [regex]'\[[^\]]+\]\((?!https?:|mailto:|#)([^)]+)\)'
 foreach ($skillFolder in Get-ChildItem -Path $skillsDir -Directory) {
     $skillMd = Join-Path $skillFolder.FullName "SKILL.md"
@@ -96,14 +64,11 @@ foreach ($skillFolder in Get-ChildItem -Path $skillsDir -Directory) {
         }
     }
 }
-Write-Host "Validated YAML frontmatter and all relative Markdown links: PASS"
+Write-Host "Validated YAML frontmatter and all relative Markdown links across 7 skills: PASS"
 
-# 3. Clean & rebuild dist/*.zip with POSIX forward slashes
-if (Test-Path $distDir) {
-    Get-ChildItem -Path $distDir -Filter "*.zip" | Remove-Item -Force
-} else {
-    New-Item -ItemType Directory -Path $distDir | Out-Null
-}
+# 3. Rebuild dist/*.zip and copy to writie-web/downloads/
+New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+Get-ChildItem -Path $distDir -Filter "*.zip" | Remove-Item -Force
 
 foreach ($skillFolder in Get-ChildItem -Path $skillsDir -Directory | Sort-Object Name) {
     $zipPath = Join-Path $distDir "$($skillFolder.Name).zip"
@@ -124,4 +89,35 @@ foreach ($skillFolder in Get-ChildItem -Path $skillsDir -Directory | Sort-Object
         $zip.Dispose()
     }
     Write-Host "Built $zipPath ($($files.Count) files)"
+}
+
+if (Test-Path (Join-Path $repoRoot "writie-web")) {
+    New-Item -ItemType Directory -Force -Path $webDownloadsDir | Out-Null
+    Get-ChildItem -Path $webDownloadsDir -Filter "*.zip" | Remove-Item -Force
+    Copy-Item (Join-Path $distDir "*.zip") $webDownloadsDir -Force
+    Write-Host "Synced all .zip archives to writie-web/downloads/"
+}
+
+# 4. Optional: Sync directly to local global AI agent directories so changes take effect immediately
+if ($SyncLocal) {
+    $targets = @((Join-Path $HOME ".agents\skills"))
+    foreach ($agent in @(
+        @{ Check = ".gemini"; Target = ".gemini\config\skills" },
+        @{ Check = ".claude"; Target = ".claude\skills" },
+        @{ Check = ".cursor"; Target = ".cursor\skills" },
+        @{ Check = ".codex";  Target = ".codex\skills" }
+    )) {
+        if (Test-Path (Join-Path $HOME $agent.Check)) {
+            $targets += (Join-Path $HOME $agent.Target)
+        }
+    }
+    foreach ($destRoot in ($targets | Select-Object -Unique)) {
+        New-Item -ItemType Directory -Force -Path $destRoot | Out-Null
+        foreach ($s in Get-ChildItem -Path $skillsDir -Directory) {
+            $destSkill = Join-Path $destRoot $s.Name
+            if (Test-Path $destSkill) { Remove-Item -Path $destSkill -Recurse -Force }
+            Copy-Item -Path $s.FullName -Destination $destSkill -Recurse -Force
+        }
+        Write-Host "Synced 7 skills locally to $destRoot"
+    }
 }

@@ -13,14 +13,17 @@ description: >-
 
 Operate as a **Senior Research Librarian & Systematic Review Methodologist**. Guarantee **100% real, verifiable scholarly references**—never invent an author, title, year, journal, volume, page number, or DOI from model memory.
 
-## 1. The Iron Law of Real Citations
+## 1. The Iron Law of Real Citations & Official Empirical Data
 
-Every reference placed into a manuscript or `.bib` database must originate from one of two verified channels:
-1. **Live API / DOI Verification** via [scripts/scholar_cli.py](scripts/scholar_cli.py) (or host web tools cross-checked against Crossref/OpenAlex/PubMed/arXiv).
-2. **User-Supplied Primary Material** (attached PDFs, `.bib`/`.ris` exports, or verified URLs).
+**HARD GATE — STOP BEFORE DRAFTING:** Never invent a citation, DOI, BPS/WHO/World Bank statistic, or survey dataset from model memory! Every reference and empirical figure MUST come from a verified source:
+1. **Live Scholarly & Official Data CLI** via [scripts/scholar_cli.py](scripts/scholar_cli.py) (or host `search_web` cross-checked against Crossref/OpenAlex/PubMed/arXiv/BPS/World Bank).
+2. **Official Macroeconomic, Social, Health, & Tech Data (`worldbank` subcommand):**
+   - Run `python scripts/scholar_cli.py worldbank --list-indicators` or `python scripts/scholar_cli.py worldbank --search "poverty"`
+   - Fetch real Indonesian (`IDN`) or global time-series: `python scripts/scholar_cli.py worldbank --country IDN --indicator SI.POV.NAHC --years 8`
+   - Use these **exact verified numbers & years** in backgrounds, tables, and empirical discussions instead of guessing statistics!
+3. **User-Supplied Primary Material** (attached PDFs, raw `.csv`/`.xlsx` data, `.bib` exports).
 
-If live network access is blocked in the current sandbox and a reference cannot be verified against supplied files or host search tools:
-- **Never guess metadata.** Insert `[[CITATION NEEDED: topic]]` or `[[SOURCE TO VERIFY: author/year]]` and give the user the exact `scholar_cli.py` command to run locally.
+If shell network access is sandboxed, either run the single read-only query with network permission or use host `search_web` to verify real DOIs and official data—never fabricate numbers!
 
 ## 2. Live Literature Discovery & Verification Workflow
 

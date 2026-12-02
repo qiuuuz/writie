@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Zero-dependency Scholarly Literature Discovery, DOI/Retraction Verifier & BibTeX Auditor.
+"""Zero-dependency Scholarly Literature, Real Macroeconomic/Public Data & BibTeX Engine.
 
-Queries open academic APIs (OpenAlex, Crossref, Europe PMC/PubMed, arXiv), fetches canonical
-BibTeX / CSL-JSON via DOI Content Negotiation, checks Retraction Watch flags, and audits
-manuscript citation-to-bibliography consistency using ONLY the Python 3 standard library.
+Queries open academic & official empirical data APIs using ONLY Python 3 standard library:
+1. OpenAlex, Crossref (+ Retraction Watch), Europe PMC/PubMed, arXiv (real peer-reviewed papers)
+2. World Bank Official Empirical Data API (`worldbank` subcommand — 100% free, no API key!
+   Fetches real Indonesian & global statistics: GDP, poverty, inflation, internet, education,
+   health, CO2, renewable energy, R&D, unemployment — sourced from BPS/UN/IMF/World Bank!)
+3. DOI Content Negotiation (`fetch-bib` -> official BibTeX / CSL-JSON)
+4. 1:1 Manuscript <-> Bibliography Auditor (`audit-bib`)
 
 Examples:
-    python scripts/scholar_cli.py search "deep learning medical imaging" --year-from 2021 --limit 5
-    python scripts/scholar_cli.py search "ekonomi kreatif" --indonesia --limit 5
+    python scripts/scholar_cli.py search "machine learning credit scoring" --year-from 2021 --limit 8
+    python scripts/scholar_cli.py search "umkm digitalisasi" --indonesia --limit 8
+    python scripts/scholar_cli.py worldbank --country IDN --indicator SL.UEM.TOTL.ZS --years 10
+    python scripts/scholar_cli.py worldbank --list-indicators
     python scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
-    python scripts/scholar_cli.py fetch-bib 10.1145/3442188.3445922 --out references/references.bib
-    python scripts/scholar_cli.py audit-bib --bib references/references.bib --manuscript manuscript/paper.qmd
+    python scripts/scholar_cli.py fetch-bib 10.1038/s41586-021-03819-2 --out references/references.bib
 """
 
 from __future__ import annotations
@@ -27,11 +32,30 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "ProfesorKaryaIlmiahSuite/2.0 (https://github.com; mailto:scholar-agent@example.org)"
+USER_AGENT = "WritieScholarSuite/2.5 (https://github.com/qiuuuz/writie; mailto:scholar-agent@example.org)"
+
+COMMON_WB_INDICATORS: dict[str, str] = {
+    "NY.GDP.MKTP.KD.ZG": "GDP growth (annual %)",
+    "NY.GDP.PCAP.CD": "GDP per capita (current US$)",
+    "FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)",
+    "SL.UEM.TOTL.ZS": "Unemployment, total (% of total labor force)",
+    "SI.POV.NAHC": "Poverty headcount ratio at national poverty lines (% of population, BPS/WB)",
+    "SI.POV.GINI": "Gini index (income inequality)",
+    "IT.NET.USER.ZS": "Individuals using the Internet (% of population)",
+    "SE.TER.ENRR": "School enrollment, tertiary (% gross)",
+    "SE.ADT.LITR.ZS": "Literacy rate, adult total (% of people ages 15 and above)",
+    "SH.XPD.CHEX.GD.ZS": "Current health expenditure (% of GDP)",
+    "SP.DYN.LE00.IN": "Life expectancy at birth, total (years)",
+    "EG.FEC.RNEW.ZS": "Renewable energy consumption (% of total final energy consumption)",
+    "EN.GHG.CO2.PC.CE.AR5": "CO2 emissions per capita (t CO2e/capita)",
+    "GB.XPD.RSDV.GD.ZS": "Research and development expenditure (% of GDP)",
+    "NV.IND.MANF.ZS": "Manufacturing, value added (% of GDP)",
+    "SP.POP.TOTL": "Population, total",
+}
 
 
 def http_get(url: str, accept: str = "application/json", mailto: str | None = None, timeout: int = 15) -> bytes:
-    ua = f"ProfesorKaryaIlmiahSuite/2.0 (mailto:{mailto})" if mailto else USER_AGENT
+    ua = f"WritieScholarSuite/2.5 (mailto:{mailto})" if mailto else USER_AGENT
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": accept})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
@@ -70,10 +94,7 @@ def search_openalex(args: argparse.Namespace) -> list[dict[str, Any]]:
     if args.doaj:
         filters.append("primary_location.source.is_in_doaj:true")
 
-    params: dict[str, Any] = {
-        "search": args.query,
-        "per-page": args.limit,
-    }
+    params: dict[str, Any] = {"search": args.query, "per-page": args.limit}
     if filters:
         params["filter"] = ",".join(filters)
     if args.sort == "citations":
@@ -87,10 +108,7 @@ def search_openalex(args: argparse.Namespace) -> list[dict[str, Any]]:
     for item in data.get("results", []):
         loc = item.get("primary_location") or {}
         src = loc.get("source") or {}
-        authors = [
-            (a.get("author") or {}).get("display_name", "")
-            for a in (item.get("authorships") or [])[:6]
-        ]
+        authors = [(a.get("author") or {}).get("display_name", "") for a in (item.get("authorships") or [])[:6]]
         results.append(
             {
                 "title": item.get("display_name") or item.get("title"),
@@ -121,10 +139,7 @@ def search_crossref(args: argparse.Namespace) -> list[dict[str, Any]]:
     items = (data.get("message") or {}).get("items", [])
     results: list[dict[str, Any]] = []
     for it in items:
-        authors = [
-            f"{a.get('given', '')} {a.get('family', '')}".strip()
-            for a in (it.get("author") or [])[:6]
-        ]
+        authors = [f"{a.get('given', '')} {a.get('family', '')}".strip() for a in (it.get("author") or [])[:6]]
         issued = ((it.get("issued") or {}).get("date-parts") or [[None]])[0]
         updates = it.get("update-to") or []
         results.append(
@@ -171,11 +186,7 @@ def search_pubmed(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 
 def search_arxiv(args: argparse.Namespace) -> list[dict[str, Any]]:
-    params = {
-        "search_query": f"all:{args.query}",
-        "start": 0,
-        "max_results": args.limit,
-    }
+    params = {"search_query": f"all:{args.query}", "start": 0, "max_results": args.limit}
     url = "http://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
     raw_xml = http_get(url, accept="application/atom+xml", mailto=args.mailto)
     root = ET.fromstring(raw_xml)
@@ -186,10 +197,7 @@ def search_arxiv(args: argparse.Namespace) -> list[dict[str, Any]]:
         published = (entry.findtext("a:published", "", atom) or "")[:4]
         if args.year_from and published.isdigit() and int(published) < args.year_from:
             continue
-        authors = [
-            a.findtext("a:name", "", atom)
-            for a in entry.findall("a:author", atom)[:6]
-        ]
+        authors = [a.findtext("a:name", "", atom) for a in entry.findall("a:author", atom)[:6]]
         summary = " ".join((entry.findtext("a:summary", "", atom) or "").split())
         doi = entry.findtext("arxiv:doi", None, atom)
         arxiv_id = (entry.findtext("a:id", "", atom) or "").rsplit("/abs/", 1)[-1]
@@ -209,16 +217,85 @@ def search_arxiv(args: argparse.Namespace) -> list[dict[str, Any]]:
     return results
 
 
+def cmd_worldbank(args: argparse.Namespace) -> int:
+    """Fetches real official empirical indicator time-series from the World Bank Open Data API."""
+    if args.list_indicators:
+        print("# Official World Bank / National Statistical Indicators (Zero API Key)\n")
+        for code, desc in COMMON_WB_INDICATORS.items():
+            print(f"- `{code}` : {desc}")
+        print("\nSearch any custom indicator: `python scripts/scholar_cli.py worldbank --search \"renewable energy\"`")
+        return 0
+
+    if args.search:
+        q_url = "https://api.worldbank.org/v2/indicator?" + urllib.parse.urlencode({"format": "json", "per_page": 1000})
+        payload = json.loads(http_get(q_url).decode("utf-8"))
+        rows = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
+        kw = args.search.lower()
+        matches = [
+            {"id": r.get("id"), "name": r.get("name"), "source": (r.get("source") or {}).get("value")}
+            for r in rows
+            if kw in (r.get("name") or "").lower() or kw in (r.get("id") or "").lower()
+        ][:15]
+        if args.json:
+            print(json.dumps(matches, indent=2, ensure_ascii=False))
+        else:
+            print(f"# World Bank Indicator Search: \"{args.search}\" ({len(matches)} matches)\n")
+            for m in matches:
+                print(f"- `{m['id']}` — **{m['name']}** *(Source: {m['source']})*")
+        return 0
+
+    country = args.country.upper()
+    ind = args.indicator
+    url = f"https://api.worldbank.org/v2/country/{urllib.parse.quote(country)}/indicator/{urllib.parse.quote(ind)}?format=json&per_page={args.years * 2}"
+    payload = json.loads(http_get(url).decode("utf-8"))
+    records = payload[1] if isinstance(payload, list) and len(payload) > 1 and payload[1] else []
+    non_null = [
+        {
+            "country": (r.get("country") or {}).get("value"),
+            "countryiso3code": r.get("countryiso3code"),
+            "indicator_code": (r.get("indicator") or {}).get("id"),
+            "indicator_name": (r.get("indicator") or {}).get("value"),
+            "year": r.get("date"),
+            "value": r.get("value"),
+        }
+        for r in records
+        if r.get("value") is not None
+    ][: args.years]
+
+    result = {
+        "source": "World Bank Open Data API (Official WDI / National Statistical Offices incl. BPS Indonesia)",
+        "api_url": url,
+        "country": country,
+        "indicator": ind,
+        "series": non_null,
+    }
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        ind_title = non_null[0]["indicator_name"] if non_null else ind
+        c_title = non_null[0]["country"] if non_null else country
+        print(f"# Official Empirical Data: {c_title} — {ind_title} (`{ind}`)\n")
+        print(f"- **Verified Source URL:** {url}")
+        print("- **Citation Note:** Cite as *World Bank, World Development Indicators* (with exact access year & indicator code).\n")
+        if not non_null:
+            print("No non-null observations returned for this country/indicator pair.")
+        else:
+            print("| Year | Official Value |")
+            print("|---|---|")
+            for obs in non_null:
+                val = obs["value"]
+                val_str = f"{val:,.4f}".rstrip("0").rstrip(".") if isinstance(val, float) else str(val)
+                print(f"| {obs['year']} | {val_str} |")
+    return 0
+
+
 def verify_doi_record(doi: str, mailto: str | None = None) -> dict[str, Any]:
     d = clean_doi(doi)
     url = "https://api.crossref.org/works/" + urllib.parse.quote(d, safe="")
     try:
         payload = json.loads(http_get(url, mailto=mailto).decode("utf-8"))
         msg = payload.get("message") or {}
-        authors = [
-            f"{a.get('given', '')} {a.get('family', '')}".strip()
-            for a in (msg.get("author") or [])
-        ]
+        authors = [f"{a.get('given', '')} {a.get('family', '')}".strip() for a in (msg.get("author") or [])]
         issued = ((msg.get("issued") or {}).get("date-parts") or [[None]])[0]
         updates = msg.get("update-to") or []
         relations = msg.get("relation") or {}
@@ -297,13 +374,11 @@ def extract_manuscript_text(path: Path) -> tuple[str, str]:
 def extract_cited_keys(text: str, fmt: str) -> set[str]:
     keys: set[str] = set()
     if fmt in {"tex", "latex"}:
-        # Matches \cite{a,b}, \parencite[p.~2]{a}, \citep{a}, \citet{a}, \autocite{a}
         for m in re.finditer(r"\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]+)\}", text):
             for k in m.group(1).split(","):
                 if k.strip():
                     keys.add(k.strip())
     elif fmt in {"md", "qmd", "rmd", "typ"}:
-        # Pandoc [@key1; -@key2] or standalone @key / Typst @key
         for m in re.finditer(r"(?<![a-zA-Z0-9._%+-])@([a-zA-Z0-9_][a-zA-Z0-9_:.#$%&\-+?<>~/]*)", text):
             candidate = m.group(1).rstrip(".,;:!?)")
             if candidate.lower() not in {"fig", "tbl", "sec", "eq", "thm", "lem"} and not candidate.startswith(
@@ -359,8 +434,7 @@ def cmd_audit_bib(args: argparse.Namespace) -> int:
             report["uncited_in_manuscript"] = sorted(seen_keys - cited)
         else:
             report["manuscript_note"] = (
-                "Word .docx detected; prose extracted for manual author-year/numeric check. "
-                "Use Quarto/LaTeX citekeys for automated key matching."
+                "Word .docx detected; run academic_sloplint.py to check prose & citation cues."
             )
 
     if args.json:
@@ -371,14 +445,8 @@ def cmd_audit_bib(args: argparse.Namespace) -> int:
         print(f"- **Duplicate Citekeys:** `{', '.join(duplicates) or 'None'}`")
         if "missing_in_bib" in report:
             print(f"- **Cited in Manuscript:** `{report['cited_keys_count']}`")
-            print(
-                f"- **[CRITICAL] Cited in Text but MISSING in .bib:** "
-                f"`{', '.join(report['missing_in_bib']) or 'None (PASS)'}`"
-            )
-            print(
-                f"- **Present in .bib but Uncited in Text:** "
-                f"`{', '.join(report['uncited_in_manuscript']) or 'None (PASS)'}`"
-            )
+            print(f"- **[CRITICAL] Cited in Text but MISSING in .bib:** `{', '.join(report['missing_in_bib']) or 'None (PASS)'}`")
+            print(f"- **Present in .bib but Uncited in Text:** `{', '.join(report['uncited_in_manuscript']) or 'None (PASS)'}`")
         if incomplete:
             print("\n## Entries Missing Recommended Metadata (Author/Year/DOI)")
             for item in incomplete[:20]:
@@ -387,7 +455,7 @@ def cmd_audit_bib(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Scholarly literature search, DOI/retraction verifier & BibTeX auditor.")
+    parser = argparse.ArgumentParser(description="Scholarly literature, World Bank official data, & BibTeX auditor.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_search = sub.add_parser("search", help="Search OpenAlex, Crossref, PubMed, or arXiv")
@@ -399,8 +467,16 @@ def main() -> int:
     p_search.add_argument("--oa-only", action="store_true", help="Filter Open Access works (OpenAlex)")
     p_search.add_argument("--doaj", action="store_true", help="Filter DOAJ-indexed journals (OpenAlex)")
     p_search.add_argument("--sort", choices=["relevance", "citations"], default="relevance")
-    p_search.add_argument("--mailto", default=None, help="Contact email for Crossref/OpenAlex polite pool")
+    p_search.add_argument("--mailto", default=None)
     p_search.add_argument("--json", action="store_true")
+
+    p_wb = sub.add_parser("worldbank", help="Fetch real empirical statistics from World Bank Open Data API (no key)")
+    p_wb.add_argument("--country", default="IDN", help="ISO3 country code, e.g., IDN (Indonesia), USA, WLD (World)")
+    p_wb.add_argument("--indicator", default="NY.GDP.MKTP.KD.ZG", help="WDI indicator code (see --list-indicators)")
+    p_wb.add_argument("--years", type=int, default=8, help="Number of recent non-null annual observations")
+    p_wb.add_argument("--list-indicators", action="store_true", help="List common macroeconomic/social/health/tech codes")
+    p_wb.add_argument("--search", default=None, help="Search World Bank indicator catalog by keyword")
+    p_wb.add_argument("--json", action="store_true")
 
     p_ver = sub.add_parser("verify-doi", help="Verify DOI metadata and check Retraction Watch status via Crossref")
     p_ver.add_argument("dois", nargs="+", help="One or more DOIs to verify")
@@ -445,6 +521,9 @@ def main() -> int:
                     print()
             return 0
 
+        if args.cmd == "worldbank":
+            return cmd_worldbank(args)
+
         if args.cmd == "verify-doi":
             results = [verify_doi_record(d, args.mailto) for d in args.dois]
             if args.json:
@@ -484,8 +563,8 @@ def main() -> int:
 
     except urllib.error.URLError as exc:
         print(
-            f"NETWORK ERROR: Could not reach scholarly API ({exc}). "
-            "If running inside a restricted sandbox, retry with network access or use audit-bib offline.",
+            f"NETWORK ERROR: Could not reach API ({exc}). "
+            "If running inside a restricted sandbox, retry with BypassSandbox/network permission or use host search_web.",
             file=sys.stderr,
         )
         return 2

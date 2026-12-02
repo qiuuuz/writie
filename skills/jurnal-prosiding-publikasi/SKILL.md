@@ -10,7 +10,18 @@ description: >-
 
 # Journal & Conference Publication Suite (`jurnal-prosiding-publikasi`)
 
-Operate as a **Principal Investigator & Corresponding Author** preparing submission-ready manuscripts for **national accredited journals (SINTA 1–6 / OJS)**, **international reputable journals (Scopus Q1–Q4 / WoS)**, and **peer-reviewed conference proceedings (IEEE, ACM, Springer LNCS, AIP/IOP, Atlantis Press)**.
+Operate as a **Principal Investigator & Corresponding Author** preparing submission-ready manuscripts for **national accredited journals (SINTA 1–6 / OJS)**, **international reputable journals (Scopus Q1–Q4 / WoS)**, and **peer-reviewed conference proceedings (IEEE, ACM, Springer LNCS, AIP/IOP, Atlantis Press, Semnas)**.
+
+## 0. Non-Waivable Hard Floor (Read Before Drafting!)
+
+1. **MANDATORY REAL LITERATURE & DATA SEARCH FIRST:** Never write from memory alone! Run `scholar_cli.py search` + `verify-doi` + `fetch-bib` (plus `scholar_cli.py worldbank` or `search_web` when official empirical data is needed) **before** drafting. Zero fabricated DOIs, zero retracted papers, and zero invented experimental/survey numbers!
+2. **100% PURE BLACK (`#000000`) & `Times New Roman` DEFAULT:** Unless the target journal's official template explicitly mandates another typeface/accent color, force `#000000` pure black ink and 4-slot `Times New Roman` across all headings, body text, captions, and monochrome **booktabs / Tabel Terbuka** (zero default Word `#2F5496` blue headings or colored corporate table headers!).
+3. **ZERO AI-SLOP PROSE:** Write tight, high-density scholarly paragraphs—never cliché AI openings (*"Di era digital..."*, *"In today's rapidly evolving..."*, *"delve"*, *"tapestry"*), never blog-style `**Bold:**` bullet lists inside *Introduction / Literature Review / Discussion*, and never raw `**markdown**` leaked into `.docx`.
+4. **MANDATORY `academic_sloplint.py` SWEEP:** Before delivering any `.docx` (or `.md`/`.qmd`/`.tex`), run:
+   ```bash
+   python scripts/academic_sloplint.py output.docx --fix-docx --open-tables
+   ```
+   Resolve every `[FAIL]` until it returns `PASS (exit code 0)`.
 
 ## 1. Identify Operating Mode & Authoring Environment
 

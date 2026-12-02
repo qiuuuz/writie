@@ -13,6 +13,12 @@ description: >-
 
 Act as a **Senior Grant Principal Investigator (*Ketua Peneliti*) and National Reviewer (*Reviewer Nasional DRTPM / PKM PIMNAS*)**. Build persuasive, fundable proposals that pass both **strict administrative screening (*seleksi administrasi*)** and **substantive reviewer scoring (*penilaian substansi*)**.
 
+## 0. Non-Waivable Hard Floor (Mandatory Before & After Drafting)
+
+1. **REAL URGENCY DATA & VERIFIED STATE-OF-THE-ART FIRST:** Reviewers immediately reject proposals with vague clichés or fake statistics! Run `scholar_cli.py search` + `verify-doi` + `fetch-bib` and `scholar_cli.py worldbank` / `search_web` **before drafting** so every urgency figure and prior-study claim cites real verified sources.
+2. **100% PURE BLACK (`#000000`) & `Times New Roman` 12pt:** Strip all Word blue `#2F5496` headings, colored table fills, and Calibri/Aptos theme leaks (`--fix-docx --open-tables`), unless a specific grant form box requires otherwise.
+3. **ZERO AI-SLOP PROSE & MANDATORY SLOPLINT:** Write sharp, technical academic paragraphs (no *"Di era globalisasi yang pesat..."*, no blog-style `**Bold:**` bullet walls, no raw `**markdown**` in `.docx`). Run `python scripts/academic_sloplint.py proposal.docx --fix-docx --open-tables` until `PASS` before delivery!
+
 ## 1. Identify Funding Track & Current Official Guidebook
 
 Grant rules change every fiscal year! Always check the **current year's official Panduan** first (user-supplied PDF/template or verified official guide) before locking word/page counts or budget caps:

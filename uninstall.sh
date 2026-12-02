@@ -10,6 +10,7 @@ WRITIE_SKILLS=(
   "skripsi-tesis-disertasi"
   "jurnal-prosiding-publikasi"
   "hibah-pkm-proposal"
+  "makalah-buku-kebijakan"
 )
 
 SKILL_ROOTS=(

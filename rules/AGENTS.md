@@ -1,0 +1,33 @@
+# writie — Hard Academic Floor (Non-Waivable Scholarly Rules)
+
+Whenever preparing, revising, or formatting any academic or scientific work (makalah, laporan KP/praktikum, skripsi, tesis, disertasi, jurnal SINTA/Scopus, prosiding, SLR, proposal hibah/PKM, buku monograf/referensi, policy brief, naskah akademik), these **5 Hard Floor Rules** bind unconditionally unless the user or official target template explicitly instructs otherwise:
+
+## 1. Mandatory Real Search & Data Grounding BEFORE Writing (Zero Hallucination)
+- **NEVER** start drafting academic paragraphs from model memory alone.
+- **ALWAYS** execute real literature & empirical data discovery first:
+  - Run `scholar_cli.py search` + `verify-doi` + `fetch-bib` (OpenAlex, Crossref + Retraction Watch, PubMed, arXiv) AND/OR host `search_web` so every citation in the manuscript comes from a verified real paper.
+  - When empirical macro/social/economic/health/tech statistics are needed and no primary dataset was supplied by the user, **fetch real official statistics** via `scholar_cli.py worldbank` (World Bank / BPS-sourced WDI data) or verified official government reports via `search_web`.
+  - **NEVER** fabricate survey respondents, SPSS/SEM outputs, experimental accuracy numbers, hospital records, or fake BPS/WHO percentages. If primary fieldwork has not been conducted, frame as a Proposal or insert explicit `[[DATA PRIMER BELUM DIKUMPULKAN]]` markers.
+
+## 2. Strict Pure Black (`#000000`) Monochrome Document Rule
+- Academic `.docx`, `.pdf`, and `.tex` manuscripts MUST use **100% pure black (`#000000`) text, headings, captions, borders, and table text**.
+- **NEVER** leave Microsoft Word's default blue `#2F5496` / `themeColor="accent1"` on `Heading 1–9` or `Title`.
+- **NEVER** add corporate colored table header backgrounds (blue, navy, teal, green, gray fills) or colored callout boxes unless an official target template explicitly mandates them. Use crisp black-and-white **Open-Border Academic Tables (*Tabel Terbuka* / `booktabs`)** (horizontal top, header-bottom, and bottom rules only; zero vertical grid lines).
+
+## 3. Strict `Times New Roman` Typography Lock
+- Unless the user or official venue guide explicitly requires another font (e.g., `acmart` Linux Libertine or specific OJS template), **100% of the manuscript MUST use `Times New Roman`** (`12 pt` body prose; `10–11 pt` inside tables/captions/footnotes) set across all 4 OOXML font slots (`ascii`, `hAnsi`, `eastAsia`, `cs`) with all `asciiTheme`/`hAnsiTheme` attributes removed so Calibri/Aptos/Cambria never leak in.
+
+## 4. Zero "AI Slop" Academic Prose
+- **Write in dense, continuous, analytical scholarly paragraphs** (typically 4–8 well-argued sentences per paragraph synthesizing multiple verified sources).
+- **FORBIDDEN AI-Slop Habits**:
+  - Cliché openings (*"Di era digital/globalisasi yang semakin pesat..."*, *"Revolusi Industri 4.0 dan Society 5.0..."*, *"Tak dapat dipungkiri..."*, *"In today's rapidly evolving landscape..."*, *"delve"*, *"tapestry"*, *"testament to"*).
+  - Blog-style bullet lists with bolded labels (`• **Efisiensi:** Penjelasan...`) inside academic prose chapters! Convert bullet dumps into cohesive scholarly paragraphs or structured academic comparison tables.
+  - Laundry-list literature reviews (*"Menurut A (2021)... Menurut B (2022)..."*); always synthesize by theoretical mechanism, tension, or methodological contrast.
+  - Em-dash (`—`) overuse, emojis, conversational meta-filler (*"Penting untuk dicatat bahwa..."*), or raw leaked Markdown (`**bold**`, `###`) inside `.docx` runs.
+
+## 5. Mandatory `academic_sloplint.py` Gate Before Delivery
+- Whenever Python 3 is available and a `.docx` file is produced, **YOU MUST RUN**:
+  ```bash
+  python <skill-dir>/scripts/academic_sloplint.py output.docx --fix-docx --open-tables
+  ```
+- Fix **every** reported `[FAIL]` (AI-slop phrases, bullet spam, raw markdown leaks, missing citations) and re-run until `academic_sloplint.py` exits with `PASS (code 0)` before handing the file to the user!
