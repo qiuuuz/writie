@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" width="640" height="180" fill="none" role="img" aria-label="writie brand lockup">
+  <defs>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="640" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4F4F4"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect x="6" y="6" width="628" height="168" rx="28" fill="url(#cardGrad)" stroke="#0A0A0A" stroke-opacity="0.12" stroke-width="1.5"/>
+
+  <g stroke="#0A0A0A" stroke-opacity="0.26" stroke-width="1.2">
+    <path d="M26 22v8M22 26h8"/>
+    <path d="M614 22v8M610 26h8"/>
+    <path d="M26 150v8M22 154h8"/>
+    <path d="M614 150v8M610 154h8"/>
+  </g>
+
+  <g filter="url(#softShadow)">
+    <rect x="40" y="26" width="128" height="128" rx="26" fill="#0A0A0A"/>
+    <rect x="41" y="27" width="126" height="126" rx="25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+    <g transform="translate(53, 39) scale(0.398)">
+      <path fill="#FFFFFF" fill-rule="evenodd" d="M193.3 11.5L194.7 12.3L200.4 31.6L202.9 31.9L205.9 31.1L212.9 33.9L218.3 31.3L220.7 31.3L226.8 38.0L224.1 44.1L226.9 51.1L226.1 54.1L226.4 56.6L246.5 62.7L227.0 63.0L224.8 63.8L224.0 66.0L224.6 69.8L220.2 80.2L211.7 87.7L205.7 91.7L201.5 93.3L203.7 97.3L205.3 104.5L208.1 103.1L208.9 103.1L209.5 103.3L209.6 103.8L209.2 104.2L173.2 140.2L165.9 144.9L159.1 144.9L153.8 142.2L116.8 105.2L114.1 98.9L114.1 95.1L116.8 88.8L153.8 51.8L154.8 52.0L153.4 54.2L153.5 54.7L154.1 54.9L160.9 55.1L165.6 56.6L171.3 46.3L177.8 38.8L181.3 36.3L187.3 34.3L190.9 34.9L193.6 33.6L194.0 19.0L193.0 14.0Z M187.8 49.4L186.1 54.9L190.3 59.6L191.0 59.8L191.6 59.6L191.8 59.0L191.7 58.3Z M200.1 66.1L199.8 67.2L204.3 70.7L208.3 69.3L210.6 68.2L208.9 67.1Z M153.1 78.1L146.3 79.3L138.8 82.8L135.3 87.3L134.1 92.9L137.3 101.7L146.8 113.2L153.3 119.7L159.3 123.7L163.7 125.3L166.0 126.0L170.7 125.7L173.7 124.7L177.7 120.7L180.7 114.7L181.9 108.9L182.0 103.0L180.9 97.1L177.7 89.3L174.6 85.4L171.7 83.3L161.9 79.1Z M100.3 104.3L105.9 104.1L109.2 105.8L152.2 148.8L154.7 153.3L154.9 155.9L153.2 159.2L151.0 161.0L147.1 161.9L143.8 160.2L97.8 114.2L97.1 109.1L98.3 106.3Z M86.3 121.3L90.9 121.1L97.8 124.2L134.2 160.8L136.9 167.1L137.0 171.0L134.7 176.7L131.8 180.8L93.2 219.2L88.7 222.7L84.9 223.9L79.1 223.9L73.2 220.8L36.8 184.2L34.1 177.9L34.0 174.0L37.2 167.2L80.8 123.8Z M73.1 150.1L65.3 153.3L62.3 156.3L60.1 162.1L61.3 168.7L65.8 176.2L79.8 191.2L87.3 195.7L91.1 196.9L95.0 197.0L100.7 194.7L103.2 192.2L106.7 184.7L107.9 178.9L108.0 174.0L105.7 164.3L103.2 159.8L98.2 154.8L91.7 151.3L86.0 150.0Z M22.3 191.3L26.9 191.1L32.9 193.1L39.7 197.3L58.8 216.2L61.7 220.3L64.9 228.1L64.9 231.9L63.7 235.7L59.7 240.7L53.7 243.7L51.1 244.1L40.0 246.0L28.1 243.9L22.3 241.7L18.8 239.2L13.3 232.7L10.1 222.9L10.1 207.1L11.3 202.3L14.8 195.8L19.3 192.3Z"/>
+    </g>
+  </g>
+
+  <text x="196" y="105" fill="#0A0A0A" font-family="'Helvetica Neue', Helvetica, -apple-system, Arial, sans-serif" font-size="84" font-weight="700" letter-spacing="-3.6">writie</text>
+  <text x="200" y="138" fill="#525252" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="12.5" letter-spacing="0.4">PROFESSOR-GRADE AI RESEARCH SUITE // V2.0</text>
+</svg>

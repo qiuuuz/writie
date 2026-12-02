@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""Zero-dependency Scholarly Literature Discovery, DOI/Retraction Verifier & BibTeX Auditor.
+
+Queries open academic APIs (OpenAlex, Crossref, Europe PMC/PubMed, arXiv), fetches canonical
+BibTeX / CSL-JSON via DOI Content Negotiation, checks Retraction Watch flags, and audits
+manuscript citation-to-bibliography consistency using ONLY the Python 3 standard library.
+
+Examples:
+    python scripts/scholar_cli.py search "deep learning medical imaging" --year-from 2021 --limit 5
+    python scripts/scholar_cli.py search "ekonomi kreatif" --indonesia --limit 5
+    python scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
+    python scripts/scholar_cli.py fetch-bib 10.1145/3442188.3445922 --out references/references.bib
+    python scripts/scholar_cli.py audit-bib --bib references/references.bib --manuscript manuscript/paper.qmd
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+from typing import Any
+
+USER_AGENT = "ProfesorKaryaIlmiahSuite/2.0 (https://github.com; mailto:scholar-agent@example.org)"
+
+
+def http_get(url: str, accept: str = "application/json", mailto: str | None = None, timeout: int = 15) -> bytes:
+    ua = f"ProfesorKaryaIlmiahSuite/2.0 (mailto:{mailto})" if mailto else USER_AGENT
+    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": accept})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def clean_doi(raw: str) -> str:
+    d = raw.strip()
+    for prefix in ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "doi:", "DOI:"):
+        if d.lower().startswith(prefix.lower()):
+            d = d[len(prefix) :].strip()
+    return d
+
+
+def reconstruct_openalex_abstract(inv_idx: dict[str, list[int]] | None) -> str:
+    if not inv_idx:
+        return ""
+    pos_map: dict[int, str] = {}
+    for word, positions in inv_idx.items():
+        for pos in positions:
+            pos_map[pos] = word
+    if not pos_map:
+        return ""
+    words = [pos_map[i] for i in sorted(pos_map.keys())]
+    text = " ".join(words)
+    return text[:450] + ("..." if len(text) > 450 else "")
+
+
+def search_openalex(args: argparse.Namespace) -> list[dict[str, Any]]:
+    filters: list[str] = []
+    if args.year_from:
+        filters.append(f"from_publication_date:{args.year_from}-01-01")
+    if args.indonesia:
+        filters.append("authorships.countries:id")
+    if args.oa_only:
+        filters.append("is_oa:true")
+    if args.doaj:
+        filters.append("primary_location.source.is_in_doaj:true")
+
+    params: dict[str, Any] = {
+        "search": args.query,
+        "per-page": args.limit,
+    }
+    if filters:
+        params["filter"] = ",".join(filters)
+    if args.sort == "citations":
+        params["sort"] = "cited_by_count:desc"
+    if args.mailto:
+        params["mailto"] = args.mailto
+
+    url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
+    data = json.loads(http_get(url, mailto=args.mailto).decode("utf-8"))
+    results: list[dict[str, Any]] = []
+    for item in data.get("results", []):
+        loc = item.get("primary_location") or {}
+        src = loc.get("source") or {}
+        authors = [
+            (a.get("author") or {}).get("display_name", "")
+            for a in (item.get("authorships") or [])[:6]
+        ]
+        results.append(
+            {
+                "title": item.get("display_name") or item.get("title"),
+                "year": item.get("publication_year"),
+                "authors": [a for a in authors if a],
+                "venue": src.get("display_name"),
+                "issn": src.get("issn_l"),
+                "in_doaj": bool(src.get("is_in_doaj")),
+                "doi": clean_doi(item.get("doi") or "") or None,
+                "cited_by_count": item.get("cited_by_count", 0),
+                "is_retracted": bool(item.get("is_retracted")),
+                "oa_url": (item.get("open_access") or {}).get("oa_url"),
+                "abstract_snippet": reconstruct_openalex_abstract(item.get("abstract_inverted_index")),
+                "source_db": "OpenAlex",
+            }
+        )
+    return results
+
+
+def search_crossref(args: argparse.Namespace) -> list[dict[str, Any]]:
+    params: dict[str, Any] = {"query": args.query, "rows": args.limit}
+    if args.year_from:
+        params["filter"] = f"from-pub-date:{args.year_from}-01-01"
+    if args.mailto:
+        params["mailto"] = args.mailto
+    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
+    data = json.loads(http_get(url, mailto=args.mailto).decode("utf-8"))
+    items = (data.get("message") or {}).get("items", [])
+    results: list[dict[str, Any]] = []
+    for it in items:
+        authors = [
+            f"{a.get('given', '')} {a.get('family', '')}".strip()
+            for a in (it.get("author") or [])[:6]
+        ]
+        issued = ((it.get("issued") or {}).get("date-parts") or [[None]])[0]
+        updates = it.get("update-to") or []
+        results.append(
+            {
+                "title": ((it.get("title") or [""])[0]),
+                "year": issued[0] if issued else None,
+                "authors": [a for a in authors if a],
+                "venue": ((it.get("container-title") or [""])[0]) or None,
+                "doi": it.get("DOI"),
+                "cited_by_count": it.get("is-referenced-by-count", 0),
+                "is_retracted": any("retract" in (u.get("type") or "").lower() for u in updates),
+                "source_db": "Crossref",
+            }
+        )
+    return results
+
+
+def search_pubmed(args: argparse.Namespace) -> list[dict[str, Any]]:
+    q = args.query
+    if args.year_from:
+        q = f"({q}) AND (FIRST_PDATE:[{args.year_from}-01-01 TO 3000-12-31])"
+    params = {"query": q, "format": "json", "pageSize": args.limit, "resultType": "core"}
+    url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + urllib.parse.urlencode(params)
+    data = json.loads(http_get(url, mailto=args.mailto).decode("utf-8"))
+    items = ((data.get("resultList") or {}).get("result")) or []
+    results: list[dict[str, Any]] = []
+    for it in items:
+        abstract = (it.get("abstractText") or "")[:450]
+        results.append(
+            {
+                "title": it.get("title"),
+                "year": int(it["pubYear"]) if str(it.get("pubYear", "")).isdigit() else it.get("pubYear"),
+                "authors": [a.strip() for a in (it.get("authorString") or "").split(",")[:6] if a.strip()],
+                "venue": it.get("journalTitle"),
+                "doi": it.get("doi"),
+                "pmid": it.get("pmid"),
+                "cited_by_count": it.get("citedByCount", 0),
+                "is_retracted": it.get("pubType", "").lower().find("retract") >= 0,
+                "abstract_snippet": abstract + ("..." if len(it.get("abstractText") or "") > 450 else ""),
+                "source_db": "EuropePMC/PubMed",
+            }
+        )
+    return results
+
+
+def search_arxiv(args: argparse.Namespace) -> list[dict[str, Any]]:
+    params = {
+        "search_query": f"all:{args.query}",
+        "start": 0,
+        "max_results": args.limit,
+    }
+    url = "http://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
+    raw_xml = http_get(url, accept="application/atom+xml", mailto=args.mailto)
+    root = ET.fromstring(raw_xml)
+    atom = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+    results: list[dict[str, Any]] = []
+    for entry in root.findall("a:entry", atom):
+        title = " ".join((entry.findtext("a:title", "", atom) or "").split())
+        published = (entry.findtext("a:published", "", atom) or "")[:4]
+        if args.year_from and published.isdigit() and int(published) < args.year_from:
+            continue
+        authors = [
+            a.findtext("a:name", "", atom)
+            for a in entry.findall("a:author", atom)[:6]
+        ]
+        summary = " ".join((entry.findtext("a:summary", "", atom) or "").split())
+        doi = entry.findtext("arxiv:doi", None, atom)
+        arxiv_id = (entry.findtext("a:id", "", atom) or "").rsplit("/abs/", 1)[-1]
+        results.append(
+            {
+                "title": title,
+                "year": int(published) if published.isdigit() else published,
+                "authors": authors,
+                "venue": f"arXiv preprint (arXiv:{arxiv_id})",
+                "doi": doi,
+                "oa_url": entry.findtext("a:id", None, atom),
+                "is_retracted": False,
+                "abstract_snippet": summary[:450] + ("..." if len(summary) > 450 else ""),
+                "source_db": "arXiv",
+            }
+        )
+    return results
+
+
+def verify_doi_record(doi: str, mailto: str | None = None) -> dict[str, Any]:
+    d = clean_doi(doi)
+    url = "https://api.crossref.org/works/" + urllib.parse.quote(d, safe="")
+    try:
+        payload = json.loads(http_get(url, mailto=mailto).decode("utf-8"))
+        msg = payload.get("message") or {}
+        authors = [
+            f"{a.get('given', '')} {a.get('family', '')}".strip()
+            for a in (msg.get("author") or [])
+        ]
+        issued = ((msg.get("issued") or {}).get("date-parts") or [[None]])[0]
+        updates = msg.get("update-to") or []
+        relations = msg.get("relation") or {}
+        retraction_flags = [
+            u for u in updates if any(k in (u.get("type") or "").lower() for k in ("retract", "concern", "withdraw"))
+        ]
+        if "is-retracted-by" in relations:
+            retraction_flags.append({"type": "retracted-by-relation", "detail": relations["is-retracted-by"]})
+
+        return {
+            "doi": msg.get("DOI") or d,
+            "verified": True,
+            "type": msg.get("type"),
+            "title": ((msg.get("title") or [""])[0]),
+            "authors": authors,
+            "year": issued[0] if issued else None,
+            "venue": ((msg.get("container-title") or [""])[0]) or None,
+            "volume": msg.get("volume"),
+            "issue": msg.get("issue"),
+            "page": msg.get("page"),
+            "publisher": msg.get("publisher"),
+            "issn": msg.get("ISSN"),
+            "cited_by_count": msg.get("is-referenced-by-count", 0),
+            "retracted_or_flagged": len(retraction_flags) > 0,
+            "update_notices": retraction_flags,
+        }
+    except urllib.error.HTTPError as exc:
+        return {"doi": d, "verified": False, "error": f"HTTP {exc.code} ({exc.reason})"}
+    except Exception as exc:
+        return {"doi": d, "verified": False, "error": str(exc)}
+
+
+def fetch_doi_citation(doi: str, fmt: str = "bibtex", mailto: str | None = None) -> str:
+    d = clean_doi(doi)
+    accept = (
+        "application/x-bibtex; charset=utf-8"
+        if fmt == "bibtex"
+        else "application/vnd.citationstyles.csl+json; charset=utf-8"
+    )
+    url = "https://doi.org/" + urllib.parse.quote(d, safe="/")
+    raw = http_get(url, accept=accept, mailto=mailto)
+    return raw.decode("utf-8", errors="replace").strip()
+
+
+def parse_bib_entries(bib_text: str) -> list[dict[str, Any]]:
+    entry_re = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,", re.IGNORECASE)
+    entries: list[dict[str, Any]] = []
+    matches = list(entry_re.finditer(bib_text))
+    for i, m in enumerate(matches):
+        entry_type = m.group(1).lower()
+        if entry_type in {"comment", "preamble", "string"}:
+            continue
+        key = m.group(2).strip()
+        start = m.end()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(bib_text)
+        body = bib_text[start:end]
+        fields: dict[str, bool] = {}
+        for fname in ("author", "editor", "title", "year", "date", "journal", "booktitle", "doi", "url"):
+            fields[fname] = bool(re.search(rf"\b{fname}\s*=\s*[\{{\"0-9]", body, re.IGNORECASE))
+        entries.append({"type": entry_type, "key": key, "fields": fields})
+    return entries
+
+
+def extract_manuscript_text(path: Path) -> tuple[str, str]:
+    suffix = path.suffix.lower()
+    if suffix == ".docx":
+        with zipfile.ZipFile(path, "r") as zf:
+            xml_bytes = zf.read("word/document.xml")
+        root = ET.fromstring(xml_bytes)
+        ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        txt = "\n".join("".join(t.text or "" for t in p.findall(".//w:t", ns)) for p in root.findall(".//w:p", ns))
+        return txt, "docx"
+    return path.read_text(encoding="utf-8", errors="replace"), suffix.lstrip(".")
+
+
+def extract_cited_keys(text: str, fmt: str) -> set[str]:
+    keys: set[str] = set()
+    if fmt in {"tex", "latex"}:
+        # Matches \cite{a,b}, \parencite[p.~2]{a}, \citep{a}, \citet{a}, \autocite{a}
+        for m in re.finditer(r"\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]+)\}", text):
+            for k in m.group(1).split(","):
+                if k.strip():
+                    keys.add(k.strip())
+    elif fmt in {"md", "qmd", "rmd", "typ"}:
+        # Pandoc [@key1; -@key2] or standalone @key / Typst @key
+        for m in re.finditer(r"(?<![a-zA-Z0-9._%+-])@([a-zA-Z0-9_][a-zA-Z0-9_:.#$%&\-+?<>~/]*)", text):
+            candidate = m.group(1).rstrip(".,;:!?)")
+            if candidate.lower() not in {"fig", "tbl", "sec", "eq", "thm", "lem"} and not candidate.startswith(
+                ("fig-", "tbl-", "sec-", "eq-")
+            ):
+                keys.add(candidate)
+    return keys
+
+
+def cmd_audit_bib(args: argparse.Namespace) -> int:
+    if not args.bib.exists():
+        print(f"ERROR: Bibliography file not found: {args.bib}", file=sys.stderr)
+        return 1
+
+    bib_text = args.bib.read_text(encoding="utf-8", errors="replace")
+    entries = parse_bib_entries(bib_text)
+    seen_keys: set[str] = set()
+    duplicates: list[str] = []
+    incomplete: list[dict[str, Any]] = []
+
+    for e in entries:
+        k = e["key"]
+        if k in seen_keys:
+            duplicates.append(k)
+        seen_keys.add(k)
+        f = e["fields"]
+        missing: list[str] = []
+        if not (f["author"] or f["editor"]):
+            missing.append("author/editor")
+        if not f["title"]:
+            missing.append("title")
+        if not (f["year"] or f["date"]):
+            missing.append("year/date")
+        if not (f["doi"] or f["url"]):
+            missing.append("doi/url")
+        if missing:
+            incomplete.append({"key": k, "missing_fields": missing})
+
+    report: dict[str, Any] = {
+        "bib_file": str(args.bib),
+        "total_entries": len(entries),
+        "duplicate_keys": duplicates,
+        "entries_missing_recommended_fields": incomplete,
+    }
+
+    if args.manuscript and args.manuscript.exists():
+        mtext, mfmt = extract_manuscript_text(args.manuscript)
+        if mfmt in {"tex", "md", "qmd", "rmd", "typ"}:
+            cited = extract_cited_keys(mtext, mfmt)
+            report["manuscript"] = str(args.manuscript)
+            report["cited_keys_count"] = len(cited)
+            report["missing_in_bib"] = sorted(cited - seen_keys)
+            report["uncited_in_manuscript"] = sorted(seen_keys - cited)
+        else:
+            report["manuscript_note"] = (
+                "Word .docx detected; prose extracted for manual author-year/numeric check. "
+                "Use Quarto/LaTeX citekeys for automated key matching."
+            )
+
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(f"# Bibliography Integrity Audit: `{args.bib.name}`\n")
+        print(f"- **Total BibTeX Entries:** `{report['total_entries']}`")
+        print(f"- **Duplicate Citekeys:** `{', '.join(duplicates) or 'None'}`")
+        if "missing_in_bib" in report:
+            print(f"- **Cited in Manuscript:** `{report['cited_keys_count']}`")
+            print(
+                f"- **[CRITICAL] Cited in Text but MISSING in .bib:** "
+                f"`{', '.join(report['missing_in_bib']) or 'None (PASS)'}`"
+            )
+            print(
+                f"- **Present in .bib but Uncited in Text:** "
+                f"`{', '.join(report['uncited_in_manuscript']) or 'None (PASS)'}`"
+            )
+        if incomplete:
+            print("\n## Entries Missing Recommended Metadata (Author/Year/DOI)")
+            for item in incomplete[:20]:
+                print(f"- `{item['key']}` -> missing: {', '.join(item['missing_fields'])}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Scholarly literature search, DOI/retraction verifier & BibTeX auditor.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_search = sub.add_parser("search", help="Search OpenAlex, Crossref, PubMed, or arXiv")
+    p_search.add_argument("query", help="Search keywords or Boolean string")
+    p_search.add_argument("--source", choices=["openalex", "crossref", "pubmed", "arxiv"], default="openalex")
+    p_search.add_argument("--limit", type=int, default=8)
+    p_search.add_argument("--year-from", type=int, default=None)
+    p_search.add_argument("--indonesia", action="store_true", help="Filter Indonesian institutional affiliation (OpenAlex)")
+    p_search.add_argument("--oa-only", action="store_true", help="Filter Open Access works (OpenAlex)")
+    p_search.add_argument("--doaj", action="store_true", help="Filter DOAJ-indexed journals (OpenAlex)")
+    p_search.add_argument("--sort", choices=["relevance", "citations"], default="relevance")
+    p_search.add_argument("--mailto", default=None, help="Contact email for Crossref/OpenAlex polite pool")
+    p_search.add_argument("--json", action="store_true")
+
+    p_ver = sub.add_parser("verify-doi", help="Verify DOI metadata and check Retraction Watch status via Crossref")
+    p_ver.add_argument("dois", nargs="+", help="One or more DOIs to verify")
+    p_ver.add_argument("--mailto", default=None)
+    p_ver.add_argument("--json", action="store_true")
+
+    p_bib = sub.add_parser("fetch-bib", help="Fetch canonical BibTeX or CSL-JSON from doi.org content negotiation")
+    p_bib.add_argument("dois", nargs="+", help="One or more DOIs")
+    p_bib.add_argument("--format", choices=["bibtex", "csljson"], default="bibtex")
+    p_bib.add_argument("--out", type=Path, default=None, help="Append deduplicated BibTeX entries to file")
+    p_bib.add_argument("--mailto", default=None)
+
+    p_aud = sub.add_parser("audit-bib", help="Audit .bib file completeness and 1:1 manuscript citekey match")
+    p_aud.add_argument("--bib", type=Path, required=True, help="Path to references.bib")
+    p_aud.add_argument("--manuscript", type=Path, default=None, help="Optional .qmd/.md/.tex/.typ/.docx manuscript")
+    p_aud.add_argument("--json", action="store_true")
+
+    args = parser.parse_args()
+
+    try:
+        if args.cmd == "search":
+            dispatch = {
+                "openalex": search_openalex,
+                "crossref": search_crossref,
+                "pubmed": search_pubmed,
+                "arxiv": search_arxiv,
+            }
+            rows = dispatch[args.source](args)
+            if args.json:
+                print(json.dumps(rows, indent=2, ensure_ascii=False))
+            else:
+                print(f"# Search Results (`{args.source}`): \"{args.query}\" ({len(rows)} found)\n")
+                for idx, r in enumerate(rows, start=1):
+                    flag = " [RETRACTED!]" if r.get("is_retracted") else ""
+                    authors = ", ".join(r.get("authors") or []) or "Unknown"
+                    print(f"{idx}. **{r.get('title')}** ({r.get('year')}){flag}")
+                    print(f"   - Authors: {authors}")
+                    print(f"   - Venue: {r.get('venue') or 'N/A'} | Citations: {r.get('cited_by_count', 'N/A')}")
+                    print(f"   - DOI: `{r.get('doi') or 'None'}` | OA: {r.get('oa_url') or 'N/A'}")
+                    if r.get("abstract_snippet"):
+                        print(f"   - Abstract: {r['abstract_snippet']}")
+                    print()
+            return 0
+
+        if args.cmd == "verify-doi":
+            results = [verify_doi_record(d, args.mailto) for d in args.dois]
+            if args.json:
+                print(json.dumps(results, indent=2, ensure_ascii=False))
+            else:
+                for res in results:
+                    if not res["verified"]:
+                        print(f"- [FAIL] `{res['doi']}` -> NOT VERIFIED ({res.get('error')})")
+                    else:
+                        status = "ALERT: RETRACTED / FLAGGED" if res["retracted_or_flagged"] else "VERIFIED"
+                        print(f"- [{status}] `{res['doi']}` — {res['title']} ({res['year']}), *{res['venue']}*")
+                        if res["update_notices"]:
+                            print(f"  Notices: {json.dumps(res['update_notices'])}")
+            return 0
+
+        if args.cmd == "fetch-bib":
+            fetched = [fetch_doi_citation(d, args.format, args.mailto) for d in args.dois]
+            combined = "\n\n".join(fetched) + "\n"
+            if args.out and args.format == "bibtex":
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                existing = args.out.read_text(encoding="utf-8", errors="replace") if args.out.exists() else ""
+                appended = 0
+                with args.out.open("a", encoding="utf-8") as fh:
+                    for entry, d in zip(fetched, args.dois):
+                        if clean_doi(d).lower() not in existing.lower():
+                            if existing and not existing.endswith("\n"):
+                                fh.write("\n")
+                            fh.write(entry + "\n\n")
+                            appended += 1
+                print(f"Wrote {appended} new verified BibTeX entry(ies) to {args.out}")
+            else:
+                print(combined)
+            return 0
+
+        if args.cmd == "audit-bib":
+            return cmd_audit_bib(args)
+
+    except urllib.error.URLError as exc:
+        print(
+            f"NETWORK ERROR: Could not reach scholarly API ({exc}). "
+            "If running inside a restricted sandbox, retry with network access or use audit-bib offline.",
+            file=sys.stderr,
+        )
+        return 2
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,5 @@
+{
+  "name": "writie",
+  "homepage": "https://YOUR-WRITIE-URL.vercel.app",
+  "description": "writie — Professor-grade scholarly research, real literature verification (OpenAlex/Crossref/arXiv/PubMed), methodology mentoring, statistical auditing, and multi-environment academic publishing suite (Word OOXML, Quarto/Pandoc, LaTeX, Typst) for S1/S2/S3 theses, SINTA/Scopus journals, IEEE/ACM/Springer proceedings, PRISMA SLRs, and DRTPM/BRIN/PKM grants."
+}

@@ -1,0 +1,155 @@
+<div align="center">
+
+  <img src="./docs/assets/writie-hero-banner.svg" alt="writie — Professor-Grade Scholarly Research & Multi-Environment AI Skills Suite" width="100%">
+
+  <br/>
+
+  <!-- =====================================================================
+       🔗 PLACEHOLDER LINK DEPLOY WEB:
+       Setelah Anda men-deploy folder `/web` (ke Vercel / Netlify / Cloudflare Pages),
+       cukup Find & Replace `https://YOUR-WRITIE-URL.vercel.app` dengan URL publik Anda!
+       ===================================================================== -->
+  <p>
+    <a href="https://YOUR-WRITIE-URL.vercel.app">
+      <img src="./docs/assets/badge-live-web.svg" alt="Interactive 3D Showcase — writie" height="46">
+    </a>
+    &nbsp;
+    <a href="./INSTALL.md">
+      <img src="./docs/assets/badge-spec.svg" alt="Cross-Agent · 0 Paid API Keys" height="46">
+    </a>
+  </p>
+
+  <p>
+    <a href="https://YOUR-WRITIE-URL.vercel.app"><strong>Live 3D Web Showcase</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#quick-install"><strong>Quick Install</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#the-6-specialist-skills"><strong>6 Specialist Skills</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#bahasa-indonesia"><strong>Bahasa Indonesia</strong></a>
+    &nbsp;·&nbsp;
+    <a href="./INSTALL.md"><strong>Full Setup Guide</strong></a>
+  </p>
+
+</div>
+
+---
+
+## Interactive 3D Web Showcase
+
+> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app) *(replace placeholder after deploying [`/web`](./web/README.md))*
+
+<div align="center">
+  <a href="https://YOUR-WRITIE-URL.vercel.app">
+    <img src="./docs/assets/writie-web-preview.jpg" alt="writie — Interactive 3D Web Showcase (Three.js + GSAP ScrollTrigger)" width="100%">
+  </a>
+  <p><em>White-and-black Swiss Helvetica glassmorphism framing interactive Three.js 3D artifacts — scroll from the open scholarly codex onto the miniature research library desk.</em></p>
+</div>
+
+---
+
+## Architecture & Workflow
+
+**writie** transforms any AI coding agent (Antigravity, Claude Code, Codex, Cursor, OpenCode) into a **Principal Investigator's Research Lab** — enforcing **100% real verified citations**, **recomputed statistical consistency**, and **clean multi-environment publishing** across Word (`.docx`), Quarto/Pandoc (`.qmd`), LaTeX (`.tex`), and Typst (`.typ`).
+
+<div align="center">
+  <img src="./docs/assets/writie-architecture.svg" alt="writie 6-Skill Multi-Environment Pipeline Architecture" width="100%">
+</div>
+
+---
+
+## Quick Install
+
+### Install all 6 skills globally (All Supported AI Agents)
+
+```bash
+npx skills add OWNER/karya-ilmiah-aiagent-skills --all --global --copy
+```
+
+### Install a single specialist skill
+
+```bash
+npx skills add OWNER/karya-ilmiah-aiagent-skills --skill literature-intelligence --agent '*' --global --copy -y
+```
+
+### Install from a local clone or as a Native Plugin
+
+```bash
+# Local clone via Vercel Skills CLI (Node.js >= 22.20)
+npx skills add . --all --global --copy
+```
+
+- **Native Plugin (`plugin.json`):** Drop this repository into `.agents/plugins/writie/` or register [`plugin.json`](./plugin.json) directly.
+- **Standalone Manual Upload (`dist/*.zip`):** Upload any archive from [`dist/`](./dist) to web-based skill hosts. See [`INSTALL.md`](./INSTALL.md) for optional local compilers (Pandoc, Quarto, TinyTeX, LibreOffice, Typst).
+
+---
+
+## The 6 Specialist Skills
+
+| # | Skill ID | Focus & Academic Scope | Bundled Zero-Dep CLI |
+| :-: | :--- | :--- | :--- |
+| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator & Environment Doctor** — detects local compilers (`pandoc`, `quarto`, `xelatex`, `soffice`), probes live API reachability, and initializes clean workspaces | `env_doctor.py` |
+| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations & PRISMA 2020 SLR** — queries OpenAlex (with Indonesia & DOAJ filters), Crossref (+ **Retraction Watch** check), PubMed, & arXiv; fetches official DOI BibTeX/CSL-JSON; audits 1:1 citekeys | `scholar_cli.py` |
+| **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `300–600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py` |
+| **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst | `audit_docx.py` |
+| **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion, Cover Letters, Highlights, CRediT, & Reviewer Response Matrices | `audit_docx.py` |
+| **06** | [`hibah-pkm-proposal`](./skills/hibah-pkm-proposal/SKILL.md) | **Competitive Grants & Student PKM** — DRTPM BIMA Kemdiktisaintek, BRIN/RIIM LPDP, & PKM Belmawa/PIMNAS (TRL/TKT 1–9, Roadmaps, SBM Budgets, anti-disqualification gates) | `audit_docx.py` |
+
+---
+
+## Deterministic Verification CLIs (Pure Python 3 Stdlib)
+
+Every bundled verifier runs out of the box on Windows, macOS, and Linux with **zero `pip install` dependencies** and **zero paid API keys**:
+
+```bash
+# 1. Probe local compilers (Pandoc, Quarto, TeX, LibreOffice) & scholarly API status
+python skills/karya-ilmiah-router/scripts/env_doctor.py
+
+# 2. Search real papers (e.g. Indonesian institutional works), verify DOIs & check Retraction Watch
+python skills/literature-intelligence/scripts/scholar_cli.py search "kepatuhan pajak UMKM" --indonesia --limit 5
+python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
+python skills/literature-intelligence/scripts/scholar_cli.py fetch-bib 10.1038/s41586-021-03819-2 --out references/references.bib
+
+# 3. Recompute two-tailed p-values from reported t, F, r, chi2, Z statistics (statcheck-style)
+python skills/profesor-research-mentor/scripts/stat_and_consistency_check.py manuscript/bab4.docx
+
+# 4. Inspect Word .docx sections, margins, 4-slot XML fonts, fields & unresolved placeholders
+python skills/skripsi-tesis-disertasi/scripts/audit_docx.py submission/skripsi-final.docx
+```
+
+---
+
+## Bahasa Indonesia
+
+<img src="./docs/assets/writie-lockup.svg" alt="writie" height="64">
+
+**writie** adalah ekosistem **Agent Skills & Plugin Lintas-Platform** sekelas laboratorium riset Profesor (*Guru Besar / Principal Investigator*) yang memadukan **pencarian referensi nyata bebas halusinasi**, **bimbingan metodologi & simulasi sidang/reviewer Q1**, **audit statistik otomatis**, serta **produksi naskah lintas-environment** (**Word `.docx`, Quarto/Pandoc, LaTeX, dan Typst**).
+
+### Lima Environment Ilmiah Terpadu
+1. **Real Literature & Retraction Lab:** Terhubung langsung ke **OpenAlex** (mendukung filter riset Indonesia & DOAJ), **Crossref + Retraction Watch** (mendeteksi paper yang ditarik/*retracted*), **Europe PMC/PubMed**, dan **arXiv**, serta mengunduh `BibTeX (.bib)` & `CSL-JSON` resmi via DOI untuk Zotero/Mendeley.
+2. **Quarto & Pandoc Single-Source:** Cukup tulis 1 naskah `.qmd` dengan kunci sitasi `[@penulis2024]` + `references.bib` + file `.csl` Zotero, lalu kompilasi otomatis ke `.docx`, `.pdf`, atau `.tex`.
+3. **Word / OOXML Presisi Kampus & OJS:** Mengatur 4 slot font XML agar bebas bocor *Calibri*, transisi halaman Romawi (`i, ii`) ke Arab (`1, 2`), nomor halaman tengah-bawah di awal Bab, format 2 kolom OJS (termasuk profil template *POTENSIA* & *Jurnal Amplifier*), serta **Tabel Terbuka**.
+4. **Native LaTeX & Typst:** Mendukung penuh kelas internasional (`IEEEtran`, `acmart`, `llncs`, `elsarticle`, `sn-jnl`), bundel siap unggah Overleaf, dan kompilasi cepat Typst.
+5. **Grafik Publikasi 600 DPI & Statcheck:** Preset grafik palet **Okabe-Ito** tajam di cetak hitam-putih serta hitung ulang otomatis nilai $p$ dari statistik $t, F, r, \chi^2,$ dan $Z$.
+
+### Struktur Repositori & Deploy Web 3D
+
+```text
+karya-ilmiah-aiagent-skills/
+├── plugin.json                        # Manifest Plugin Native (writie)
+├── skills/                            # 6 Skill Spesialis + references/ + scripts/
+├── dist/                              # 6 Arsip .zip mandiri siap unggah
+├── docs/assets/                       # SVG kinetik/arsitektural & screenshot web
+│   ├── logo-writie.svg
+│   ├── writie-lockup.svg
+│   ├── writie-hero-banner.svg
+│   ├── writie-architecture.svg
+│   ├── badge-live-web.svg
+│   ├── badge-spec.svg
+│   └── writie-web-preview.jpg
+├── web/                               # Website promosi 3D statis (Three.js + GSAP)
+└── scripts/package-dist.ps1           # Validator tautan & pembuat ulang dist/*.zip
+```
+
+- **Menjalankan Web 3D secara lokal:** `node web/server.mjs` → buka `http://localhost:4173`.
+- **Men-deploy Web 3D & Mengganti Link Placeholder:** Lihat panduan lengkap di [`web/README.md`](./web/README.md). Setelah tayang, cukup ganti placeholder `https://YOUR-WRITIE-URL.vercel.app` pada `README.md`, `plugin.json`, dan `web/index.html`.

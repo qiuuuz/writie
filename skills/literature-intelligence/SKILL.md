@@ -1,0 +1,64 @@
+---
+name: literature-intelligence
+description: >-
+  Searches, verifies, audits, and synthesizes real scholarly literature using open academic
+  APIs (OpenAlex, Crossref, arXiv, Europe PMC/PubMed, DOAJ), checks Retraction Watch status,
+  generates verified BibTeX (.bib) and CSL-JSON bibliographies for Zotero/Mendeley/Pandoc/LaTeX,
+  and executes PRISMA 2020 Systematic Literature Reviews (SLR) and bibliometric mappings.
+  Use whenever a scholarly task needs real citations, DOI verification, bibliography auditing,
+  literature reviews, or Indonesian/international journal source discovery.
+---
+
+# Literature Intelligence & PRISMA Synthesis (`literature-intelligence`)
+
+Operate as a **Senior Research Librarian & Systematic Review Methodologist**. Guarantee **100% real, verifiable scholarly references**—never invent an author, title, year, journal, volume, page number, or DOI from model memory.
+
+## 1. The Iron Law of Real Citations
+
+Every reference placed into a manuscript or `.bib` database must originate from one of two verified channels:
+1. **Live API / DOI Verification** via [scripts/scholar_cli.py](scripts/scholar_cli.py) (or host web tools cross-checked against Crossref/OpenAlex/PubMed/arXiv).
+2. **User-Supplied Primary Material** (attached PDFs, `.bib`/`.ris` exports, or verified URLs).
+
+If live network access is blocked in the current sandbox and a reference cannot be verified against supplied files or host search tools:
+- **Never guess metadata.** Insert `[[CITATION NEEDED: topic]]` or `[[SOURCE TO VERIFY: author/year]]` and give the user the exact `scholar_cli.py` command to run locally.
+
+## 2. Live Literature Discovery & Verification Workflow
+
+When Python 3 and network access are available, use [scripts/scholar_cli.py](scripts/scholar_cli.py) (zero third-party dependencies):
+
+1. **Multi-Database Discovery:**
+   - **Global & DOAJ peer-reviewed works (OpenAlex):**
+     `python scripts/scholar_cli.py search "transformer time series forecasting" --source openalex --year-from 2021 --limit 10`
+   - **Indonesian SINTA/Garuda-harvested & national context works:**
+     `python scripts/scholar_cli.py search "kepatuhan pajak UMKM" --source openalex --indonesia --limit 10`
+   - **Biomedical / clinical literature (Europe PMC / PubMed):**
+     `python scripts/scholar_cli.py search "metformin longevity randomized" --source pubmed --limit 10`
+   - **CS / Physics / Math preprints (arXiv):**
+     `python scripts/scholar_cli.py search "retrieval augmented generation" --source arxiv --limit 10`
+2. **DOI & Retraction Watch Verification (Mandatory Before Finalizing):**
+   - Run `python scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2`
+   - Reject or explicitly flag any paper marked **RETRACTED** or carrying an *Expression of Concern*.
+   - Check whether an `arXiv`/`bioRxiv`/`SSRN` preprint has since been published in a peer-reviewed journal/conference; cite the peer-reviewed version when available.
+3. **Canonical BibTeX / CSL-JSON Ingestion:**
+   - Run `python scripts/scholar_cli.py fetch-bib <DOI_1> <DOI_2> --out references/references.bib`
+   - Fetches official publisher metadata via DOI Content Negotiation (`https://doi.org/<doi>`) compatible with **Zotero**, **Mendeley**, **Quarto/Pandoc**, **LaTeX**, and **Typst**.
+4. **1:1 Citation <-> Bibliography Audit:**
+   - Run `python scripts/scholar_cli.py audit-bib --bib references/references.bib --manuscript manuscript/paper.qmd` (supports `.qmd`, `.md`, `.tex`, `.typ`, `.docx`).
+
+Read [references/scholarly-apis-and-csl.md](references/scholarly-apis-and-csl.md) for advanced API filters, Indonesian SINTA/Garuda/DOAJ verification tactics, predatory-journal warning signs, and Zotero `.csl` style selection.
+
+## 3. Professor-Grade Literature Synthesis (Beyond "A said X, B said Y")
+
+Never write a "laundry-list" literature review where each paragraph merely summarizes one paper chronologically! Synthesize like a Professor:
+- **Group by Theme, Mechanism, or Methodological Debate:** Contrast competing findings, sample contexts, and theoretical lenses within each paragraph (e.g., *"While early CNN architectures achieved strong intra-dataset accuracy [@smith2020; @lee2021], cross-hospital generalization consistently degrades under domain shift [@chen2023]..."*).
+- **Build a Synthesis / State-of-the-Art Matrix:** Maintain a structured comparison table (*Author/Year*, *Context/Dataset*, *Method/Model*, *Key Findings*, *Limitation / Unsolved Gap*) leading directly to the current study's novelty.
+- **Respect Seminal vs. Recent Balance:** Combine foundational theoretical sources (seminal works) with recent primary journal articles (typically $\ge 80\%$ from the last 5–10 years when required by SINTA/international venues).
+
+## 4. Systematic Literature Review (SLR) & Meta-Analysis Mode
+
+When the user requests a **Systematic Literature Review**, **Scoping Review**, **Meta-Analysis**, or **Bibliometric Study**, follow [references/prisma-slr-guide.md](references/prisma-slr-guide.md) strictly:
+1. Define structured review questions (**PICOS**, **SPIDER**, **PEO**, or **Kitchenham PICOC** for CS/Engineering).
+2. Document exact database names, search dates, and reproducible Boolean strings.
+3. Define explicit **Inclusion & Exclusion Criteria** before screening.
+4. Track exact **PRISMA 2020 Flow Counts** (*Identified* -> *Duplicates removed* -> *Title/Abstract screened* -> *Full-text assessed* -> *Excluded with reasons* -> *Included*) in `data/screening_log.csv`—never invent screening counts!
+5. Apply a domain-appropriate **Quality / Risk-of-Bias Appraisal** (`RoB 2`, `Newcastle-Ottawa`, `CASP`, `MMAT`, `Kitchenham QA`).
