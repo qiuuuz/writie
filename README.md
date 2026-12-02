@@ -60,13 +60,27 @@
 
 ## Quick Install
 
-### Install all 6 skills globally (All Supported AI Agents)
+### Option A — Via Skills CLI (Requires Node.js >= 22.20)
 
 ```bash
 npx skills add qiuuuz/writie --all --global --copy
 ```
 
-### Install a single specialist skill
+### Option B — Zero Node.js / Fix `'npx' is not recognized` (One-Line Installer!)
+
+If a user's laptop does **not** have Node.js installed (`'npx' is not recognized`), run directly in **Windows PowerShell** or **macOS/Linux Terminal**:
+
+```powershell
+# Windows PowerShell (No Node.js or Git needed!)
+irm https://raw.githubusercontent.com/qiuuuz/writie/main/install.ps1 | iex
+```
+
+```bash
+# macOS / Linux (No Node.js needed!)
+curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/install.sh | bash
+```
+
+### Install a single specialist skill (Node.js)
 
 ```bash
 npx skills add qiuuuz/writie --skill literature-intelligence --agent '*' --global --copy -y

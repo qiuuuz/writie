@@ -13,7 +13,20 @@ From a local clone of this repository:
 ```bash
 npx skills add . --all --global --copy
 ```
-*(Requires Node.js 22.20+. Omit `--global` to install into the current project workspace only.)*
+*(Requires Node.js 22.20+. If Windows says `'npx' is not recognized`, either install Node.js via `winget install OpenJS.NodeJS.LTS` and reopen your terminal, OR use Option A2 below with zero Node.js!)*
+
+#### Option A2: Zero-Node.js One-Line Installer (Windows PowerShell & macOS/Linux)
+No Node.js, npm, or Git required—installs directly into `~/.agents/skills` and detected AI agents (Antigravity, Claude Code, Cursor, Codex):
+
+```powershell
+# Windows PowerShell
+irm https://raw.githubusercontent.com/qiuuuz/writie/main/install.ps1 | iex
+```
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/install.sh | bash
+```
 
 #### Option B: Install a single specialist skill
 ```bash
