@@ -96,6 +96,23 @@ npx skills add . --all --global --copy
 - **Native Plugin (`plugin.json`):** Drop this repository into `.agents/plugins/writie/` or register [`plugin.json`](./plugin.json) directly.
 - **Standalone Manual Upload (`dist/*.zip`):** Upload any archive from [`dist/`](./dist) to web-based skill hosts. See [`INSTALL.md`](./INSTALL.md) for optional local compilers (Pandoc, Quarto, TinyTeX, LibreOffice, Typst).
 
+### Uninstall (Safe — Leaves Other Skills Untouched)
+
+```bash
+# Via Skills CLI (Node.js)
+npx skills remove --global karya-ilmiah-router literature-intelligence profesor-research-mentor skripsi-tesis-disertasi jurnal-prosiding-publikasi hibah-pkm-proposal -y
+```
+
+```powershell
+# Zero Node.js — Windows PowerShell
+irm https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.ps1 | iex
+```
+
+```bash
+# Zero Node.js — macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | bash
+```
+
 ---
 
 ## The 6 Specialist Skills

@@ -60,6 +60,26 @@ Run the Environment Doctor anytime to verify what your machine currently detects
 python skills/karya-ilmiah-router/scripts/env_doctor.py
 ```
 
+### 3. Uninstalling `writie`
+
+- **Via Skills CLI (Node.js):**
+  ```bash
+  # Interactive selector
+  npx skills remove --global
+
+  # Or remove all 6 writie skills directly
+  npx skills remove --global karya-ilmiah-router literature-intelligence profesor-research-mentor skripsi-tesis-disertasi jurnal-prosiding-publikasi hibah-pkm-proposal -y
+  ```
+- **Without Node.js (PowerShell / Bash):**
+  ```powershell
+  # Windows PowerShell
+  irm https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.ps1 | iex
+  ```
+  ```bash
+  # macOS / Linux
+  curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | bash
+  ```
+
 ---
 
 ## Bahasa Indonesia
