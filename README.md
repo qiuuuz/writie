@@ -37,7 +37,7 @@
 
 ## Interactive 3D Web Showcase
 
-> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app) *([`/web`](./writie-web/README.md))*
+> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app)*
 
 <div align="center">
   <a href="https://YOUR-WRITIE-URL.vercel.app">
