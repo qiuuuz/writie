@@ -1,5 +1,6 @@
 {
   "name": "writie",
+  "version": "3.0.0",
   "homepage": "https://YOUR-WRITIE-URL.vercel.app",
-  "description": "writie — Professor-grade scholarly research, real literature verification (OpenAlex/Crossref/arXiv/PubMed), methodology mentoring, statistical auditing, and multi-environment academic publishing suite (Word OOXML, Quarto/Pandoc, LaTeX, Typst) for S1/S2/S3 theses, SINTA/Scopus journals, IEEE/ACM/Springer proceedings, PRISMA SLRs, and DRTPM/BRIN/PKM grants."
+  "description": "writie v3.0 — Full-lifecycle Professor-grade scholarly ecosystem (11 specialist skills, 6 zero-dep Python CLIs): real DOI/retraction & World Bank data discovery, reproducible data analysis & statcheck, non-destructive OOXML/anti-AI-slop enforcement, S1–S3 theses, SINTA/Scopus Q1 journals, IEEE/ACM/Springer proceedings, PRISMA SLRs, DRTPM/BRIN/PKM grants, ISBN books & policy drafts, defense decks & A0 posters, DJKI patents/HKI, and LPDP/global scholarship & LoA applications."
 }

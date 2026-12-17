@@ -185,8 +185,13 @@ def _apply_open_table_borders(tbl: ET.Element) -> int:
     return fixes
 
 
-def sanitize_docx_in_place(path: Path, target_font: str = "Times New Roman", open_tables: bool = True) -> int:
-    """Surgically rewrites .docx XML to enforce 100% #000000 ink, target_font, and clean tables."""
+def sanitize_docx_to_output(
+    src_path: Path,
+    out_path: Path,
+    target_font: str = "Times New Roman",
+    open_tables: bool = True,
+) -> int:
+    """Safely writes a sanitized copy of .docx to out_path (never mutating src_path unless explicitly equal)."""
     total_fixes = 0
     tmp_fd, tmp_name = tempfile.mkstemp(suffix=".docx")
     import os
@@ -196,7 +201,7 @@ def sanitize_docx_in_place(path: Path, target_font: str = "Times New Roman", ope
     xml_targets_re = re.compile(r"^word/(document|styles|header\d*|footer\d*|footnotes|endnotes)\.xml$")
 
     try:
-        with zipfile.ZipFile(path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
+        with zipfile.ZipFile(src_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
             for item in zin.infolist():
                 raw = zin.read(item.filename)
                 if not xml_targets_re.match(item.filename):
@@ -282,7 +287,8 @@ def sanitize_docx_in_place(path: Path, target_font: str = "Times New Roman", ope
                 new_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
                 zout.writestr(item, new_bytes)
 
-        shutil.move(str(tmp_path), str(path))
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(tmp_path), str(out_path))
     finally:
         if tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
@@ -491,7 +497,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Hard-gate Academic Anti-Slop, Monochrome & Font Enforcer.")
     parser.add_argument("manuscript", type=Path, help="Path to .docx, .md, .qmd, .tex, or .typ manuscript")
     parser.add_argument("--font", default="Times New Roman", help="Required typeface (default: 'Times New Roman')")
-    parser.add_argument("--fix-docx", action="store_true", help="Auto-sanitize .docx XML to #000000 black & target font")
+    parser.add_argument("--fix-docx", action="store_true", help="Write a sanitized .docx copy forcing #000000 black & target font (preserves original file)")
+    parser.add_argument("--output", type=Path, default=None, help="Output path for --fix-docx (default: <stem>_clean.docx)")
     parser.add_argument("--open-tables", action="store_true", help="With --fix-docx, convert all tables to monochrome Tabel Terbuka")
     parser.add_argument("--allow-color", action="store_true", help="Waive strict #000000 text check if target journal explicitly requires color")
     parser.add_argument("--bib", type=Path, default=None, help="Require verified references.bib file")
@@ -505,13 +512,24 @@ def main() -> int:
 
     is_docx = args.manuscript.suffix.lower() == ".docx"
     fixes_applied = 0
+    audit_target = args.manuscript
 
     if is_docx and args.fix_docx:
-        fixes_applied = sanitize_docx_in_place(args.manuscript, target_font=args.font, open_tables=args.open_tables)
+        out_path = args.output or args.manuscript.with_name(f"{args.manuscript.stem}_clean.docx")
+        if out_path.resolve() == args.manuscript.resolve():
+            print(
+                "ERROR: Refusing to overwrite original .docx in place. Omit --output (uses _clean.docx) or pass a distinct output path.",
+                file=sys.stderr,
+            )
+            return 2
+        fixes_applied = sanitize_docx_to_output(
+            args.manuscript, out_path, target_font=args.font, open_tables=args.open_tables
+        )
+        audit_target = out_path
 
     all_fails: list[str] = []
     if is_docx:
-        v_fails, meta = audit_docx_visual_tokens(args.manuscript, target_font=args.font)
+        v_fails, meta = audit_docx_visual_tokens(audit_target, target_font=args.font)
         if args.allow_color:
             v_fails = [f for f in v_fails if not f.startswith(("COLOR VIOLATION", "COLORED SHADING"))]
         all_fails.extend(v_fails)
@@ -519,7 +537,6 @@ def main() -> int:
         b_cnt, bl_cnt = meta["bullet_paragraphs"], meta["bold_bullet_leadins"]
     else:
         raw_txt = args.manuscript.read_text(encoding="utf-8", errors="replace")
-        # Strip YAML frontmatter for prose scan
         raw_body = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n", "", raw_txt, flags=re.S)
         paragraphs = [ln.strip() for ln in raw_body.splitlines() if ln.strip() and not ln.strip().startswith(("%", "//"))]
         b_cnt, bl_cnt = 0, 0
@@ -536,7 +553,8 @@ def main() -> int:
 
     passed = len(all_fails) == 0
     report = {
-        "file": str(args.manuscript),
+        "source_file": str(args.manuscript),
+        "audited_file": str(audit_target),
         "status": "PASS" if passed else "FAIL",
         "xml_fixes_applied": fixes_applied,
         "required_font": args.font,
@@ -548,9 +566,12 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
-        print(f"# writie Academic Sloplint: `{args.manuscript.name}` -> **{'PASS' if passed else 'FAIL'}**\n")
+        print(f"# writie Academic Sloplint: `{audit_target.name}` -> **{'PASS' if passed else 'FAIL'}**\n")
         if fixes_applied:
-            print(f"- **Auto-Sanitized OOXML Fixes Applied:** `{fixes_applied}` (forced `#000000` black, `{args.font}`, stripped Calibri/blue theme leaks)")
+            print(
+                f"- **Safe Sanitized Copy Written:** `{audit_target}` (original preserved; "
+                f"`{fixes_applied}` XML fixes applied for `#000000` black & `{args.font}`)"
+            )
         print(
             f"- **Words:** `{stats['words']}` | **Paragraphs:** `{stats['paragraphs']}` | "
             f"**Citations:** `{stats['citation_cues_found']}` | **Bullets:** `{stats['bullet_paragraphs']}`"

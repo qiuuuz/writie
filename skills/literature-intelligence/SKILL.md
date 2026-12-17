@@ -23,7 +23,7 @@ Operate as a **Senior Research Librarian & Systematic Review Methodologist**. Gu
    - Use these **exact verified numbers & years** in backgrounds, tables, and empirical discussions instead of guessing statistics!
 3. **User-Supplied Primary Material** (attached PDFs, raw `.csv`/`.xlsx` data, `.bib` exports).
 
-If shell network access is sandboxed, either run the single read-only query with network permission or use host `search_web` to verify real DOIs and official data—never fabricate numbers!
+If shell network access is unavailable in the current environment, rely on offline `audit-bib`, user-supplied PDFs/`.bib` files, or available host search tools—never fabricate metadata or numbers!
 
 ## 2. Live Literature Discovery & Verification Workflow
 

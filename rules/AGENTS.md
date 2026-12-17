@@ -25,9 +25,9 @@ Whenever preparing, revising, or formatting any academic or scientific work (mak
   - Laundry-list literature reviews (*"Menurut A (2021)... Menurut B (2022)..."*); always synthesize by theoretical mechanism, tension, or methodological contrast.
   - Em-dash (`—`) overuse, emojis, conversational meta-filler (*"Penting untuk dicatat bahwa..."*), or raw leaked Markdown (`**bold**`, `###`) inside `.docx` runs.
 
-## 5. Mandatory `academic_sloplint.py` Gate Before Delivery
+## 5. Mandatory Non-Destructive `academic_sloplint.py` Gate Before Delivery
 - Whenever Python 3 is available and a `.docx` file is produced, **YOU MUST RUN**:
   ```bash
-  python <skill-dir>/scripts/academic_sloplint.py output.docx --fix-docx --open-tables
+  python <skill-dir>/scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
   ```
-- Fix **every** reported `[FAIL]` (AI-slop phrases, bullet spam, raw markdown leaks, missing citations) and re-run until `academic_sloplint.py` exits with `PASS (code 0)` before handing the file to the user!
+- `--fix-docx` always writes a safe sanitized copy (`draft_clean.docx` or `--output <path>`) and **never** overwrites the user's original file. Fix **every** reported `[FAIL]` (AI-slop phrases, bullet spam, raw markdown leaks, missing citations) and re-run until `academic_sloplint.py` exits with `PASS (code 0)` before delivering the sanitized file!

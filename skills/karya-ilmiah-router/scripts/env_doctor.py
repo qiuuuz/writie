@@ -134,7 +134,7 @@ def recommend_workflows(cli: dict[str, Any], pylibs: dict[str, bool], apis: dict
             recs.append("Live OpenAlex/Crossref API access is REACHABLE for real DOI & retraction verification.")
         else:
             recs.append(
-                "Shell network to OpenAlex/Crossref is BLOCKED/OFFLINE (common in sandboxes); use offline .bib auditing, host web tools, or elevated network permission."
+                "Shell network to OpenAlex/Crossref is currently offline; use offline .bib auditing or user-supplied source files."
             )
     return recs
 

@@ -16,16 +16,19 @@ $skillsDir = Join-Path $repoRoot "skills"
 $distDir = Join-Path $repoRoot "dist"
 $webDownloadsDir = Join-Path $repoRoot "writie-web\downloads"
 
-# 1. Sync shared scripts (academic_sloplint.py, audit_docx.py) & docx-ooxml-recipes.md
+# 1. Sync shared scripts (academic_sloplint.py, audit_docx.py) & references
 $masterThesis = Join-Path $skillsDir "skripsi-tesis-disertasi"
 $canonicalSloplint = Join-Path $masterThesis "scripts\academic_sloplint.py"
 $canonicalAudit    = Join-Path $masterThesis "scripts\audit_docx.py"
 $canonicalRecipes  = Join-Path $masterThesis "references\docx-ooxml-recipes.md"
+$canonicalLawIslam = Join-Path $masterThesis "references\law-and-islamic-studies.md"
 
 foreach ($docSkill in @(
     "jurnal-prosiding-publikasi",
     "hibah-pkm-proposal",
-    "makalah-buku-kebijakan"
+    "makalah-buku-kebijakan",
+    "paten-hki-komersialisasi",
+    "beasiswa-karir-akademik"
 )) {
     $sRoot = Join-Path $skillsDir $docSkill
     $sScripts = Join-Path $sRoot "scripts"
@@ -36,7 +39,7 @@ foreach ($docSkill in @(
     Copy-Item $canonicalAudit    (Join-Path $sScripts "audit_docx.py") -Force
     Copy-Item $canonicalRecipes  (Join-Path $sRefs "docx-ooxml-recipes.md") -Force
 }
-# Also provide academic_sloplint.py inside profesor-research-mentor for manuscript reviews
+Copy-Item $canonicalLawIslam (Join-Path $skillsDir "makalah-buku-kebijakan\references\law-and-islamic-studies.md") -Force
 Copy-Item $canonicalSloplint (Join-Path $skillsDir "profesor-research-mentor\scripts\academic_sloplint.py") -Force
 
 # 2. Validate YAML frontmatter & Markdown relative links inside all skills
@@ -64,7 +67,7 @@ foreach ($skillFolder in Get-ChildItem -Path $skillsDir -Directory) {
         }
     }
 }
-Write-Host "Validated YAML frontmatter and all relative Markdown links across 7 skills: PASS"
+Write-Host "Validated YAML frontmatter and all relative Markdown links across all skills: PASS"
 
 # 3. Rebuild dist/*.zip and copy to writie-web/downloads/
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
@@ -118,6 +121,6 @@ if ($SyncLocal) {
             if (Test-Path $destSkill) { Remove-Item -Path $destSkill -Recurse -Force }
             Copy-Item -Path $s.FullName -Destination $destSkill -Recurse -Force
         }
-        Write-Host "Synced 7 skills locally to $destRoot"
+        Write-Host "Synced $($skillFoldersCount = (Get-ChildItem -Path $skillsDir -Directory).Count; $skillFoldersCount) skills locally to $destRoot"
     }
 }

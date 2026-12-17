@@ -23,7 +23,7 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri $zipUrl -OutFile $zipFile -UseBasicParsing
 
-    Write-Host "  [2/3] Extracting 6 specialist skills..."
+    Write-Host "  [2/3] Extracting all writie v3.0 specialist skills..."
     Expand-Archive -Path $zipFile -DestinationPath $tempRoot -Force
     $extractedRepo = Get-ChildItem -Path $tempRoot -Directory | Select-Object -First 1
     $skillsSource = Join-Path $extractedRepo.FullName "skills"
@@ -60,7 +60,7 @@ try {
     }
 
     Write-Host ""
-    Write-Host "  SUCCESS! All 6 writie skills are ready. Restart your AI agent session to use them." -ForegroundColor Cyan
+    Write-Host "  SUCCESS! All $($skillDirs.Count) writie v3.0 skills are ready. Restart your AI agent session to use them." -ForegroundColor Cyan
     Write-Host ""
 }
 finally {

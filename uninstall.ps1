@@ -15,7 +15,11 @@ $writieSkills = @(
     "skripsi-tesis-disertasi",
     "jurnal-prosiding-publikasi",
     "hibah-pkm-proposal",
-    "makalah-buku-kebijakan"
+    "makalah-buku-kebijakan",
+    "presentasi-sidang-poster",
+    "olah-data-riset",
+    "paten-hki-komersialisasi",
+    "beasiswa-karir-akademik"
 )
 
 $skillRoots = @(

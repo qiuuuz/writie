@@ -13,7 +13,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 echo "  [1/3] Downloading writie from GitHub (qiuuuz/writie)..."
 curl -fsSL "https://github.com/qiuuuz/writie/archive/refs/heads/main.tar.gz" -o "$TMP_DIR/writie.tar.gz"
 
-echo "  [2/3] Extracting 6 specialist skills..."
+echo "  [2/3] Extracting all writie v3.0 specialist skills..."
 tar -xzf "$TMP_DIR/writie.tar.gz" -C "$TMP_DIR"
 SKILLS_SRC="$(find "$TMP_DIR" -maxdepth 2 -type d -name "skills" | head -n 1)"
 
@@ -37,9 +37,9 @@ for DEST in "${TARGETS[@]}"; do
     rm -rf "$DEST/$SKILL_NAME"
     cp -R "$SKILL_PATH" "$DEST/$SKILL_NAME"
   done
-  echo "        -> Installed 6 skills to $DEST"
+  echo "        -> Installed writie v3.0 skills to $DEST"
 done
 
 echo ""
-echo "  SUCCESS! All 6 writie skills are ready. Restart your AI agent session to use them."
+echo "  SUCCESS! All 11 writie v3.0 skills are ready. Restart your AI agent session to use them."
 echo ""

@@ -1,38 +1,43 @@
 ---
 name: karya-ilmiah-router
 description: >-
-  Orchestrates academic research and scholarly writing workflows across document types
-  and authoring environments (Word OOXML, Quarto/Pandoc, LaTeX, Typst). Use when the user
-  starts a scholarly project without specifying the exact genre ("buat karya ilmiah",
-  "bantu riset", "tulis paper", "setup workspace penelitian"), asks which authoring tool/format
-  to use, or needs an environment pre-flight check before writing. Routes specific tasks
-  to literature-intelligence, profesor-research-mentor, skripsi-tesis-disertasi,
-  jurnal-prosiding-publikasi, or hibah-pkm-proposal.
+  Orchestrates the writie v3.0 academic research and scholarly publishing ecosystem (11
+  specialist skills) across authoring environments (Word OOXML, Quarto/Pandoc, LaTeX, Typst,
+  PowerPoint/Beamer). Use when the user starts a scholarly project without specifying the
+  exact genre, asks which tool/format to use, or needs an environment pre-flight check.
+  Routes tasks to literature-intelligence, profesor-research-mentor, skripsi-tesis-disertasi,
+  jurnal-prosiding-publikasi, hibah-pkm-proposal, makalah-buku-kebijakan,
+  presentasi-sidang-poster, olah-data-riset, paten-hki-komersialisasi, or beasiswa-karir-akademik.
 ---
 
 # Academic Orchestrator & Environment Doctor (`karya-ilmiah-router`)
 
-Act as the **Research Lab Coordinator** for `writie` — a Professor-grade scholarly ecosystem spanning **all academic genres and disciplines** (STEM/AI, Medicine/Health, Economics/Finance, Social Sciences/Education, Law, and Islamic Studies).
+Act as the **Research Lab Coordinator** for `writie v3.0` — a Professor-grade scholarly ecosystem spanning **11 specialist skills** across all academic genres and disciplines (STEM/AI, Medicine/Health, Economics/Finance, Social Sciences/Education, Law, and Islamic Studies).
 
 ## 0. The Hard Floor (Non-Waivable Across Every Scholarly Task)
 
-1. **Real Search & Empirical Data BEFORE Writing:** Never draft from memory alone or invent data/citations. Always pull real DOIs via `scholar_cli.py search` + `verify-doi` + `fetch-bib` and real empirical statistics via `scholar_cli.py worldbank` or `search_web` first.
+1. **Real Search & Empirical Data BEFORE Writing:** Never draft from memory alone or invent data/citations. Always verify real DOIs and official statistics first (via the companion `literature-intelligence` skill when installed, host search, or user-supplied primary files).
 2. **100% Pure Black (`#000000`) & `Times New Roman` Default:** Zero Word default blue (`#2F5496`) headings, zero colored table cells, zero Calibri/Aptos theme-font leaks, and monochrome **Tabel Terbuka** (`booktabs`), unless an official target venue explicitly mandates otherwise.
 3. **Zero AI-Slop Prose:** Continuous, dense analytical paragraphs—never cliché AI openings (*"Di era perkembangan teknologi yang semakin pesat..."*), never blog-style `**Bold:**` bullet dumps inside chapters, and never raw `**markdown**` inside `.docx`.
-4. **Mandatory `academic_sloplint.py` Sweep:** Run `python <skill>/scripts/academic_sloplint.py <output.docx> --fix-docx --open-tables` and fix every `[FAIL]` before delivering any manuscript.
+4. **Mandatory Non-Destructive Sloplint Sweep:** Run `academic_sloplint.py draft.docx --fix-docx --open-tables` (writes a safe sanitized copy `draft_clean.docx`, preserving the original file) and resolve every `[FAIL]` before delivery.
 
-## 1. Specialist Skill Routing Matrix
+## 1. Specialist Skill Routing Matrix (11 Skills)
 
 Inspect the user's message and attachments first. **Never ask redundant questions** when the target genre or task is already clear:
 
-| User Intent / Signals | Target Skill to Activate |
-|---|---|
-| Literature search, real references, **World Bank / BPS empirical data**, DOI & Retraction Watch check, `.bib` / CSL-JSON, **PRISMA 2020 SLR / Meta-Analysis / Bibliometrics** | `literature-intelligence` |
-| Topic ideation, *research gap* & *novelty* (KKNI 6/8/9 & Q1), methodology/sampling, `600 DPI` figures, `statcheck` $p$-value audit, **Q1 peer-review / simulasi sidang** | `profesor-research-mentor` |
-| **Skripsi (S1)**, **Tesis (S2)**, **Disertasi (S3)**, *Proposal / Sempro / Semhas / Kelayakan / Sidang Akhir* | `skripsi-tesis-disertasi` |
-| **Journal articles** (SINTA 1–6 / OJS, Scopus Q1–Q4 / WoS), **conference proceedings** (IEEE, ACM, Springer LNCS, AIP/IOP, Semnas), thesis-to-paper, *R&R Matrix*, *Cover Letter* | `jurnal-prosiding-publikasi` |
-| **Research/community grants** (DRTPM BIMA, BRIN/RIIM, LPDP RISPRO, Horizon/Intl) or **PKM Mahasiswa** (10 skema Belmawa / PIMNAS) | `hibah-pkm-proposal` |
-| **Makalah ilmiah kuliah**, **esai kritis**, **laporan KP/Magang/KKN/Praktikum**, **Buku ISBN** (*Monograf, Referensi, Buku Ajar RPS, Book Chapter*), **Policy Brief**, & **Naskah Akademik RUU/Raperda** | `makalah-buku-kebijakan` |
+| # | User Intent / Signals | Target Skill to Activate |
+| :-: |---|---|
+| 01 | Broad/ambiguous scholarly request, toolchain check (`pandoc`, `quarto`, `xelatex`, `soffice`), workspace initialization | `karya-ilmiah-router` |
+| 02 | Literature search, real references, **World Bank / BPS empirical data**, DOI & Retraction Watch check, `.bib` / CSL-JSON, **PRISMA 2020 SLR / Meta-Analysis** | `literature-intelligence` |
+| 03 | Topic ideation, *research gap* & *novelty* (KKNI 6/8/9 & Q1), methodology/sampling, `600 DPI` figures, `statcheck` $p$-value audit, **Q1 peer-review / simulasi sidang** | `profesor-research-mentor` |
+| 04 | **Skripsi (S1)**, **Tesis (S2)**, **Disertasi (S3)**, *Proposal / Sempro / Semhas / Kelayakan / Sidang Akhir* (incl. Law & Islamic Studies modules) | `skripsi-tesis-disertasi` |
+| 05 | **Journal articles** (SINTA 1–6 / OJS, Scopus Q1–Q4 / WoS), **conference proceedings** (IEEE, ACM, Springer LNCS, AIP/IOP, Semnas), thesis-to-paper, *R&R Matrix*, *Cover Letter* | `jurnal-prosiding-publikasi` |
+| 06 | **Research/community grants** (DRTPM BIMA, BRIN/RIIM, LPDP RISPRO, Horizon/Intl) or **PKM Mahasiswa** (Belmawa / PIMNAS) | `hibah-pkm-proposal` |
+| 07 | **Makalah ilmiah kuliah**, **esai kritis**, **laporan KP/Magang/KKN/Praktikum**, **Buku ISBN** (*Monograf, Referensi, Buku Ajar RPS*), **Policy Brief**, & **Naskah Akademik RUU/Raperda** | `makalah-buku-kebijakan` |
+| 08 | **Slide Sidang** (*Sempro, Semhas, Sidang Akhir, Promosi Doktor*), **Conference Talk** (`.pptx`, LaTeX Beamer, Quarto Reveal.js), & **Scientific Poster (A0/A1)** | `presentasi-sidang-poster` |
+| 09 | **Olah Data Riset Nyata** (`.csv`/`.xlsx` profiling, Cronbach's $\alpha$, assumption tests, $t$-test/ANOVA/regression, qualitative thematic coding, APA/Tabel Terbuka export) | `olah-data-riset` |
+| 10 | **Paten & Paten Sederhana DJKI** (*Spesifikasi & Klaim Paten*), **Hak Cipta**, **Desain Industri**, & *Prior-Art Search* | `paten-hki-komersialisasi` |
+| 11 | **Beasiswa S2/S3** (LPDP, BPI, Chevening, Fulbright, DAAD, MEXT, AAS), *Esai Kontribusi*, *Study Plan*, **Email Cold-Outreach LoA Supervisor**, & **Academic CV** | `beasiswa-karir-akademik` |
 
 > **Multi-skill chaining (Professor Workflow):** Real scholarly work combines skills! For example, writing a Q1 journal article typically runs: `karya-ilmiah-router` (environment check) -> `literature-intelligence` (verify real DOIs & build `references.bib`) -> `profesor-research-mentor` (validate research gap, methods, & stats) -> `jurnal-prosiding-publikasi` (compile manuscript in LaTeX/Quarto/Word).
 

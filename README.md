@@ -24,7 +24,7 @@
     &nbsp;·&nbsp;
     <a href="#quick-install"><strong>Quick Install</strong></a>
     &nbsp;·&nbsp;
-    <a href="#the-6-specialist-skills"><strong>6 Specialist Skills</strong></a>
+    <a href="#the-11-specialist-skills"><strong>11 Specialist Skills (v3.0)</strong></a>
     &nbsp;·&nbsp;
     <a href="#bahasa-indonesia"><strong>Bahasa Indonesia</strong></a>
     &nbsp;·&nbsp;
@@ -100,7 +100,7 @@ npx skills add . --all --global --copy
 
 ```bash
 # Via Skills CLI (Node.js)
-npx skills remove --global karya-ilmiah-router literature-intelligence profesor-research-mentor skripsi-tesis-disertasi jurnal-prosiding-publikasi hibah-pkm-proposal -y
+npx skills remove --global karya-ilmiah-router literature-intelligence profesor-research-mentor skripsi-tesis-disertasi jurnal-prosiding-publikasi hibah-pkm-proposal makalah-buku-kebijakan presentasi-sidang-poster olah-data-riset paten-hki-komersialisasi beasiswa-karir-akademik -y
 ```
 
 ```powershell
@@ -115,17 +115,21 @@ curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | b
 
 ---
 
-## The 6 Specialist Skills
+## The 11 Specialist Skills (writie v3.0)
 
 | # | Skill ID | Focus & Academic Scope | Bundled Zero-Dep CLI |
 | :-: | :--- | :--- | :--- |
-| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator & Environment Doctor** — detects local compilers (`pandoc`, `quarto`, `xelatex`, `soffice`), probes live API reachability, and initializes clean workspaces | `env_doctor.py` |
-| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations & PRISMA 2020 SLR** — queries OpenAlex (with Indonesia & DOAJ filters), Crossref (+ **Retraction Watch** check), PubMed, & arXiv; fetches official DOI BibTeX/CSL-JSON; audits 1:1 citekeys | `scholar_cli.py` |
-| **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `300–600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py` |
-| **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst | `audit_docx.py` |
-| **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion, Cover Letters, Highlights, CRediT, & Reviewer Response Matrices | `audit_docx.py` |
+| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator & Environment Doctor** — detects local compilers (`pandoc`, `quarto`, `xelatex`, `soffice`), probes live API reachability, and routes all 11 workflows | `env_doctor.py` |
+| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations, World Bank Data & PRISMA 2020 SLR** — queries OpenAlex (ID/DOAJ), Crossref (+ **Retraction Watch**), PubMed, arXiv, & World Bank WDI; fetches DOI BibTeX/CSL-JSON; audits 1:1 citekeys | `scholar_cli.py` |
+| **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py`, `academic_sloplint.py` |
+| **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst (incl. Law & Islamic Studies modules) | `academic_sloplint.py`, `audit_docx.py` |
+| **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion, Cover Letters, Highlights, CRediT, & Reviewer Response Matrices | `academic_sloplint.py`, `audit_docx.py` |
 | **06** | [`hibah-pkm-proposal`](./skills/hibah-pkm-proposal/SKILL.md) | **Competitive Grants & Student PKM** — DRTPM BIMA Kemdiktisaintek, BRIN/RIIM LPDP, & PKM Belmawa/PIMNAS (TRL/TKT 1–9, Roadmaps, SBM Budgets, anti-disqualification gates) | `academic_sloplint.py`, `audit_docx.py` |
 | **07** | [`makalah-buku-kebijakan`](./skills/makalah-buku-kebijakan/SKILL.md) | **Course Papers, Field/Lab Reports, ISBN Books & Policy** — *Makalah Kuliah*, *Laporan KP/Magang/Praktikum*, *Buku Monograf/Referensi/Ajar ISBN*, *Policy Brief*, & *Naskah Akademik RUU/Raperda* | `academic_sloplint.py`, `audit_docx.py` |
+| **08** | [`presentasi-sidang-poster`](./skills/presentasi-sidang-poster/SKILL.md) | **Defense Decks, Conference Slides & A0/A1 Posters** — Sempro/Semhas/Sidang/Promosi Doktor `.pptx`, LaTeX Beamer, Quarto Reveal.js, speaker notes, & anti-wall-of-text slide audit | `audit_pptx.py` |
+| **09** | [`olah-data-riset`](./skills/olah-data-riset/SKILL.md) | **Reproducible Research Data Analysis** — CSV/XLSX profiling, Cronbach's $\alpha$ reliability, assumptions, $t$/ANOVA/regression/non-parametric tests, qualitative coding, & APA/Tabel Terbuka export | `data_profiler.py` |
+| **10** | [`paten-hki-komersialisasi`](./skills/paten-hki-komersialisasi/SKILL.md) | **DJKI Patents, Simple Patents & HKI** — *Spesifikasi & Klaim Paten / Paten Sederhana DJKI*, *Hak Cipta* software/buku, *Desain Industri*, & *Prior-Art Search* | `academic_sloplint.py`, `audit_docx.py` |
+| **11** | [`beasiswa-karir-akademik`](./skills/beasiswa-karir-akademik/SKILL.md) | **Scholarships, Supervisor LoA & Academic CV** — LPDP, BPI, Chevening, Fulbright, DAAD, MEXT, AAS essays, Study Plans, Cold-Outreach LoA emails, & LaTeX/Word Academic CVs | `academic_sloplint.py`, `audit_docx.py` |
 
 ---
 

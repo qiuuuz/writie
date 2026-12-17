@@ -54,8 +54,21 @@ COMMON_WB_INDICATORS: dict[str, str] = {
 }
 
 
+ALLOWED_HOSTS = {
+    "api.openalex.org",
+    "api.crossref.org",
+    "doi.org",
+    "www.ebi.ac.uk",
+    "export.arxiv.org",
+    "api.worldbank.org",
+}
+
+
 def http_get(url: str, accept: str = "application/json", mailto: str | None = None, timeout: int = 15) -> bytes:
-    ua = f"WritieScholarSuite/2.5 (mailto:{mailto})" if mailto else USER_AGENT
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc not in ALLOWED_HOSTS:
+        raise ValueError(f"Blocked non-allowlisted scholarly endpoint: {url}")
+    ua = f"WritieScholarSuite/3.0 (mailto:{mailto})" if mailto else USER_AGENT
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": accept})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
@@ -187,7 +200,7 @@ def search_pubmed(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def search_arxiv(args: argparse.Namespace) -> list[dict[str, Any]]:
     params = {"search_query": f"all:{args.query}", "start": 0, "max_results": args.limit}
-    url = "http://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
+    url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
     raw_xml = http_get(url, accept="application/atom+xml", mailto=args.mailto)
     root = ET.fromstring(raw_xml)
     atom = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
@@ -563,8 +576,8 @@ def main() -> int:
 
     except urllib.error.URLError as exc:
         print(
-            f"NETWORK ERROR: Could not reach API ({exc}). "
-            "If running inside a restricted sandbox, retry with BypassSandbox/network permission or use host search_web.",
+            f"NETWORK UNAVAILABLE: Could not reach scholarly API ({exc}). "
+            "Use offline `audit-bib`, user-supplied PDFs/.bib files, or available host search tools.",
             file=sys.stderr,
         )
         return 2

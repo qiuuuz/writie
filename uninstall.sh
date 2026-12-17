@@ -11,6 +11,10 @@ WRITIE_SKILLS=(
   "jurnal-prosiding-publikasi"
   "hibah-pkm-proposal"
   "makalah-buku-kebijakan"
+  "presentasi-sidang-poster"
+  "olah-data-riset"
+  "paten-hki-komersialisasi"
+  "beasiswa-karir-akademik"
 )
 
 SKILL_ROOTS=(
