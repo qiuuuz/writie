@@ -1,0 +1,98 @@
+name: writie CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate all 13 skills (YAML frontmatter, relative links, Python syntax)
+        run: |
+          python3 - <<'PY'
+          import pathlib, py_compile, re, sys
+
+          root = pathlib.Path("skills")
+          skill_dirs = sorted(p for p in root.iterdir() if p.is_dir())
+          assert len(skill_dirs) >= 13, f"Expected >= 13 skills, found {len(skill_dirs)}"
+
+          errors = []
+          for sd in skill_dirs:
+              sm = sd / "SKILL.md"
+              if not sm.exists():
+                  errors.append(f"Missing {sm}")
+                  continue
+              text = sm.read_text(encoding="utf-8")
+              if not text.startswith("---"):
+                  errors.append(f"{sm}: missing YAML frontmatter")
+              if f"name: {sd.name}" not in text:
+                  errors.append(f"{sm}: name mismatch for {sd.name}")
+              for target in re.findall(r"\[[^\]]+\]\(([^)#]+)\)", text):
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  if not (sd / target).exists():
+                      errors.append(f"{sm}: broken relative link -> {target}")
+              for py in (sd / "scripts").glob("*.py") if (sd / "scripts").exists() else []:
+                  try:
+                      py_compile.compile(str(py), doraise=True)
+                  except py_compile.PyCompileError as exc:
+                      errors.append(f"Syntax error in {py}: {exc}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print(f"PASS: Validated {len(skill_dirs)} skills, all relative links, and all Python CLIs.")
+          PY
+
+      - name: Smoke test academic_sloplint.py (42-pattern Turnitin boilerplate detector)
+        run: |
+          cat <<'EOF' > /tmp/ci_draft.md
+          # Metodologi
+          Populasi adalah wilayah generalisasi yang terdiri atas obyek atau subyek yang ditetapkan peneliti (Sugiyono, 2019).
+          EOF
+          set +e
+          python3 skills/skripsi-tesis-disertasi/scripts/academic_sloplint.py /tmp/ci_draft.md --strict-originality --json > /tmp/sloplint_out.json
+          code=$?
+          set -e
+          cat /tmp/sloplint_out.json
+          test "$code" -eq 1
+          python3 -c 'import json; d=json.load(open("/tmp/sloplint_out.json")); assert d["stats"]["boilerplate_hits"] >= 1, d'
+
+      - name: Smoke test Mendeley JSON MCP Server (JSON-RPC 2.0 stdio)
+        run: |
+          node -e '
+          const { spawnSync } = require("child_process");
+          const lib = process.cwd() + "/mcp/sample-mendeley-library.json";
+          const msgs = [
+            { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "ci", version: "1.0" } } },
+            { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+            { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "mendeley_search", arguments: { query: "AlphaFold", library_path: lib } } },
+            { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "mendeley_get_citation", arguments: { id_or_doi: "10.1038/s41586-021-03819-2", format: "bibtex", library_path: lib } } }
+          ];
+          const res = spawnSync(process.execPath, ["mcp/mendeley-json-mcp.mjs"], {
+            input: msgs.map(m => JSON.stringify(m)).join("\n") + "\n",
+            encoding: "utf8"
+          });
+          if (res.status !== 0) { console.error(res.stderr); process.exit(1); }
+          const lines = res.stdout.trim().split("\n").map(l => JSON.parse(l));
+          if (lines.length !== 4) throw new Error("Expected 4 JSON-RPC responses");
+          if (lines[1].result.tools.length !== 5) throw new Error("Expected 5 MCP tools");
+          if (!lines[3].result.content[0].text.includes("@article{jumper2021alphafold")) throw new Error("BibTeX missing");
+          console.log("PASS: Mendeley JSON MCP Server returned 5 tools and valid BibTeX.");
+          '

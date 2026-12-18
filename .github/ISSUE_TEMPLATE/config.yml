@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup & Troubleshooting Guide (INSTALL.md)
+    url: https://github.com/qiuuuz/writie/blob/main/INSTALL.md
+    about: Panduan instalasi Node.js, Zero-Node (PowerShell/Bash), dan Uninstall.
+  - name: Mendeley JSON MCP Setup Guide
+    url: https://github.com/qiuuuz/writie/blob/main/mcp/README.md
+    about: Cara menghubungkan koleksi Mendeley CSL-JSON (tanpa API key) ke AI agent.

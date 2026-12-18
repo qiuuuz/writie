@@ -1,0 +1,24 @@
+name: Bug Report
+description: Laporkan bug pada skill, script Python/MCP, atau formatting dokumen.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Skill / Script Terkait
+      placeholder: "Contoh: academic_sloplint.py / mendeley-json-mcp.mjs / skripsi-tesis-disertasi"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Deskripsi Masalah & Langkah Reproduksi
+      placeholder: "Jelaskan perintah yang dijalankan dan output/error yang muncul."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS & AI Client
+      placeholder: "Contoh: Windows 11, Antigravity / Claude Code / Cursor, Python 3.12, Node 22"

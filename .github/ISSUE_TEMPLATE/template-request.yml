@@ -1,0 +1,39 @@
+name: Request Template Kampus / Jurnal OJS
+description: Minta tambahan template resmi Skripsi/Tesis/Disertasi kampus atau Jurnal SINTA/Scopus ke Starter Templates Vault writie.
+title: "[Template]: "
+labels: ["template-request", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bantu kami memperluas **Starter Templates Vault** `writie`! Isi detail panduan kampus atau jurnal di bawah ini.
+  - type: input
+    id: institution
+    attributes:
+      label: Nama Kampus / Jurnal Target
+      placeholder: "Contoh: Universitas Islam Riau (Skripsi Teknik Informatika) / Jurnal SINTA 2 XYZ"
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format Dokumen yang Dibutuhkan
+      options:
+        - Word (.docx)
+        - LaTeX (.tex)
+        - Quarto (.qmd)
+        - PowerPoint Sidang (.pptx)
+    validations:
+      required: true
+  - type: textarea
+    id: specs
+    attributes:
+      label: Aturan Margin, Font, & Gaya Sitasi
+      placeholder: "Contoh: Kertas A4, Margin 4-4-3-3 cm, Times New Roman 12pt, Spasi 1.5, APA 7th Edition, Tabel Terbuka."
+    validations:
+      required: true
+  - type: input
+    id: guide_url
+    attributes:
+      label: Link Panduan Resmi / Template (Opsional)
+      placeholder: "https://..."

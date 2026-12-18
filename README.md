@@ -20,6 +20,18 @@
   </p>
 
   <p>
+    <a href="https://github.com/qiuuuz/writie/actions/workflows/ci.yml">
+      <img src="https://github.com/qiuuuz/writie/actions/workflows/ci.yml/badge.svg" alt="writie CI">
+    </a>
+    <a href="./LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-black.svg" alt="License: MIT">
+    </a>
+    <img src="https://img.shields.io/badge/Skills-13_Specialists-black.svg" alt="13 Specialist Skills">
+    <img src="https://img.shields.io/badge/MCP-Mendeley_JSON-black.svg" alt="Mendeley JSON MCP">
+    <img src="https://img.shields.io/badge/Paid_API_Keys-0-black.svg" alt="Zero Paid API Keys">
+  </p>
+
+  <p>
     <a href="https://YOUR-WRITIE-URL.vercel.app"><strong>Live 3D Web Showcase</strong></a>
     &nbsp;·&nbsp;
     <a href="#quick-install"><strong>Quick Install</strong></a>
@@ -32,6 +44,21 @@
   </p>
 
 </div>
+
+---
+
+## Why `writie`? (Standard AI vs. `writie v4.0`)
+
+| Academic Dimension | Standard AI Prompting | **`writie v4.0` Research Lab** |
+| :--- | :--- | :--- |
+| **Citations & DOIs** | Frequently hallucinates fake papers & DOIs | **100% real verified DOIs** via OpenAlex, Crossref (+ Retraction Watch), PubMed, arXiv, & **Mendeley JSON MCP** |
+| **Empirical Data** | Invents fake survey respondents & statistics | **Real-Data-First Gate** — stops & asks for real user data or pulls official **World Bank / BPS** time-series |
+| **Word `.docx` Styling** | Blue `#2F5496` headings, Calibri leaks, boxed colored tables | **100% `#000000` pure black**, 4-slot `Times New Roman`, & monochrome **Tabel Terbuka** (`booktabs`) |
+| **Turnitin / Originality** | Copies textbook clichés & triggers red similarity blocks | **Free Pre-Turnitin Shield** (`--strict-originality --web-check`): 42 ID/EN boilerplate patterns + live OpenAlex/Wikipedia 6-gram check + **Auto-Rewrite Loop** |
+| **Prose & Statistics** | *"Di era digital yang pesat..."*, bullet dumps, unverified $p$-values | Dense analytical prose + deterministic **`statcheck`** $p$-value recomputation ($t, F, r, \chi^2, Z$) & `600 DPI` plots |
+| **Zero-Setup & Privacy** | Needs paid APIs or external SaaS | **0 paid API keys**, pure Python 3 stdlib + zero-dep Node MCP, & **non-destructive** (`_clean.docx`) |
+
+> **Need your campus or OJS journal template?** Open a [**Request Template Kampus / Jurnal**](https://github.com/qiuuuz/writie/issues/new?template=template-request.yml) issue — contributions & PRs are welcome!
 
 ---
 
