@@ -1,6 +1,6 @@
 {
   "name": "writie",
   "version": "4.0.0",
-  "homepage": "https://YOUR-WRITIE-URL.vercel.app",
+  "homepage": "https://writie-tools.vercel.app",
   "description": "writie v4.0 — Full-lifecycle Professor-grade scholarly ecosystem (13 specialist skills, 8 zero-dep Python CLIs, Starter Templates Vault): Real-Data-First gate, OpenAlex/Crossref/World Bank & Mendeley/Zotero RIS-to-BibTeX bridge, unified 0-100 Editorial Scorecard, tiered low-similarity originality, KEPK ethics & Aiken's V instruments, reproducible stats, S1–S3 theses, SINTA/Q1 journals, proceedings, grants/PKM, ISBN books, defense decks, DJKI patents, scholarships, and OBE RPS."
 }

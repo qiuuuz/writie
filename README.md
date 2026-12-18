@@ -4,13 +4,8 @@
 
   <br/>
 
-  <!-- =====================================================================
-       🔗 PLACEHOLDER LINK DEPLOY WEB:
-       Setelah Anda men-deploy folder `/web` (ke Vercel / Netlify / Cloudflare Pages),
-       cukup Find & Replace `https://YOUR-WRITIE-URL.vercel.app` dengan URL publik Anda!
-       ===================================================================== -->
   <p>
-    <a href="https://YOUR-WRITIE-URL.vercel.app">
+    <a href="https://writie-tools.vercel.app">
       <img src="./docs/assets/badge-live-web.svg" alt="Interactive 3D Showcase — writie" height="46">
     </a>
     &nbsp;
@@ -32,7 +27,7 @@
   </p>
 
   <p>
-    <a href="https://YOUR-WRITIE-URL.vercel.app"><strong>Live 3D Web Showcase</strong></a>
+    <a href="https://writie-tools.vercel.app"><strong>Live 3D Web Showcase</strong></a>
     &nbsp;·&nbsp;
     <a href="#quick-install"><strong>Quick Install</strong></a>
     &nbsp;·&nbsp;
@@ -64,10 +59,10 @@
 
 ## Interactive 3D Web Showcase
 
-> **Live Preview URL:** [`https://YOUR-WRITIE-URL.vercel.app`](https://YOUR-WRITIE-URL.vercel.app)*
+> **Live Preview URL:** [`https://writie-tools.vercel.app`](https://writie-tools.vercel.app)
 
 <div align="center">
-  <a href="https://YOUR-WRITIE-URL.vercel.app">
+  <a href="https://writie-tools.vercel.app">
     <img src="./docs/assets/writie-web-preview.jpg" alt="writie — Interactive 3D Web Showcase (Three.js + GSAP ScrollTrigger)" width="100%">
   </a>
   <p><em>White-and-black Swiss Helvetica glassmorphism framing interactive Three.js 3D artifacts — scroll from the open scholarly codex onto the miniature research library desk.</em></p>
@@ -227,5 +222,5 @@ writie-skills/
 └── scripts/package-dist.ps1           # Validator tautan & pembuat ulang dist/*.zip
 ```
 
-- **Menjalankan Web 3D secara lokal:** `node web/server.mjs` → buka `http://localhost:4173`.
-- **Men-deploy Web 3D & Mengganti Link Placeholder:** Lihat panduan lengkap di [`writie-web/README.md`](./writie-web/README.md). Setelah tayang, cukup ganti placeholder `https://YOUR-WRITIE-URL.vercel.app` pada `README.md`, `plugin.json`, dan `web/index.html`.
+- **Menjalankan Web 3D secara lokal:** `node writie-web/server.mjs` → buka `http://localhost:4173`.
+- **Live Web 3D Showcase:** [`https://writie-tools.vercel.app`](https://writie-tools.vercel.app) (panduan deploy di [`writie-web/README.md`](./writie-web/README.md)).
