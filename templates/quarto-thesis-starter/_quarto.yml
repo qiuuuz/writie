@@ -1,0 +1,30 @@
+project:
+  type: book
+  output-dir: submission
+
+book:
+  title: "Judul Skripsi / Tesis / Disertasi"
+  author: "Nama Penulis (NIM)"
+  chapters:
+    - index.qmd
+
+bibliography: references/references.bib
+csl: references/apa.csl
+lang: id
+
+format:
+  docx:
+    reference-doc: ../skripsi-indonesia-4433.docx
+    toc: true
+    number-sections: true
+  pdf:
+    documentclass: report
+    papersize: a4
+    geometry:
+      - top=40mm
+      - left=40mm
+      - bottom=30mm
+      - right=30mm
+    mainfont: "Times New Roman"
+    fontsize: 12pt
+    linestretch: 2.0

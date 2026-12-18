@@ -1,0 +1,10 @@
+# Pendahuluan {.unnumbered}
+
+Mulai menulis naskah Anda di sini menggunakan sitasi terverifikasi dari `references/references.bib` (contoh: `[@penulis2024]`).
+
+Kompilasi otomatis ke Word (`.docx`) memakai template `skripsi-indonesia-4433.docx` atau ke PDF:
+
+```bash
+quarto render --to docx
+quarto render --to pdf
+```

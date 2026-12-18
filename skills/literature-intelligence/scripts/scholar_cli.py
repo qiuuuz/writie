@@ -21,6 +21,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -467,6 +468,211 @@ def cmd_audit_bib(args: argparse.Namespace) -> int:
     return 0
 
 
+ACRONYM_PROTECT_RE = re.compile(
+    r"\b(AI|ML|NLP|LLM|LLMs|CNN|RNN|LSTM|GAN|IoT|DNA|RNA|COVID-19|UMKM|SINTA|OJS|BPS|DRTPM|BRIN|LPDP|Indonesia|Indonesian|ASEAN|WHO|UNESCO|IEEE|ACM|PRISMA|CONSORT|STROBE|SEM-PLS|SPSS|GDP|API|SQL|RAG)\b"
+)
+
+
+def protect_title_acronyms(title: str) -> str:
+    return ACRONYM_PROTECT_RE.sub(lambda m: "{" + m.group(0) + "}", title)
+
+
+def cmd_ris_to_bib(args: argparse.Namespace) -> int:
+    """Converts Mendeley/Zotero .ris exports into clean, deduplicated BibTeX with protected acronyms."""
+    if not args.ris.exists():
+        print(f"ERROR: RIS file not found: {args.ris}", file=sys.stderr)
+        return 1
+
+    raw = args.ris.read_text(encoding="utf-8-sig", errors="replace")
+    records: list[dict[str, Any]] = []
+    cur: dict[str, Any] = {"authors": []}
+
+    for line in raw.splitlines():
+        m = re.match(r"^([A-Z0-9]{2})\s{2}-\s*(.*)$", line)
+        if not m:
+            continue
+        tag, val = m.group(1), m.group(2).strip()
+        if tag == "TY":
+            cur = {"type": val.upper(), "authors": []}
+        elif tag in {"AU", "A1"}:
+            cur["authors"].append(val)
+        elif tag in {"TI", "T1"}:
+            cur["title"] = val
+        elif tag in {"JO", "JF", "T2"} and "journal" not in cur:
+            cur["journal"] = val
+        elif tag in {"PY", "Y1"}:
+            ym = re.search(r"\d{4}", val)
+            if ym:
+                cur["year"] = ym.group(0)
+        elif tag == "VL":
+            cur["volume"] = val
+        elif tag == "IS":
+            cur["number"] = val
+        elif tag == "SP":
+            cur["sp"] = val
+        elif tag == "EP":
+            cur["ep"] = val
+        elif tag == "DO":
+            cur["doi"] = clean_doi(val)
+        elif tag == "UR":
+            cur["url"] = val
+        elif tag == "PB":
+            cur["publisher"] = val
+        elif tag == "ER":
+            if cur.get("title"):
+                records.append(cur)
+            cur = {"authors": []}
+
+    type_map = {
+        "JOUR": "article",
+        "EJOUR": "article",
+        "CONF": "inproceedings",
+        "CPAPER": "inproceedings",
+        "BOOK": "book",
+        "CHAP": "incollection",
+        "THES": "phdthesis",
+        "RPRT": "techreport",
+    }
+
+    bib_blocks: list[str] = []
+    seen_dois: set[str] = set()
+    seen_keys: set[str] = set()
+    skipped_dups = 0
+
+    for rec in records:
+        doi_norm = (rec.get("doi") or "").lower()
+        if doi_norm and doi_norm in seen_dois:
+            skipped_dups += 1
+            continue
+        if doi_norm:
+            seen_dois.add(doi_norm)
+
+        btype = type_map.get(rec.get("type", "JOUR"), "misc")
+        first_author = (rec["authors"][0].split(",")[0] if rec["authors"] else "anon")
+        first_author = re.sub(r"[^a-zA-Z0-9]", "", first_author).lower() or "ref"
+        yr = rec.get("year") or "nd"
+        kw = next((w.lower() for w in re.findall(r"[a-zA-Z]{4,}", rec.get("title", ""))), "work")
+        base_key = f"{first_author}{yr}{kw}"
+        key = base_key
+        idx = 2
+        while key in seen_keys:
+            key = f"{base_key}_{idx}"
+            idx += 1
+        seen_keys.add(key)
+
+        lines = [f"@{btype}{{{key},"]
+        if rec["authors"]:
+            lines.append(f"  author = {{{' and '.join(rec['authors'])}}},")
+        lines.append(f"  title = {{{protect_title_acronyms(rec['title'])}}},")
+        if rec.get("journal"):
+            field = "booktitle" if btype in {"inproceedings", "incollection"} else "journal"
+            lines.append(f"  {field} = {{{rec['journal']}}},")
+        if rec.get("publisher"):
+            lines.append(f"  publisher = {{{rec['publisher']}}},")
+        if rec.get("year"):
+            lines.append(f"  year = {{{rec['year']}}},")
+        if rec.get("volume"):
+            lines.append(f"  volume = {{{rec['volume']}}},")
+        if rec.get("number"):
+            lines.append(f"  number = {{{rec['number']}}},")
+        if rec.get("sp"):
+            pages = f"{rec['sp']}--{rec['ep']}" if rec.get("ep") else rec["sp"]
+            lines.append(f"  pages = {{{pages}}},")
+        if rec.get("doi"):
+            lines.append(f"  doi = {{{rec['doi']}}},")
+        elif rec.get("url"):
+            lines.append(f"  url = {{{rec['url']}}},")
+        lines[-1] = lines[-1].rstrip(",")
+        lines.append("}")
+        bib_blocks.append("\n".join(lines))
+
+    output_text = "\n\n".join(bib_blocks) + ("\n" if bib_blocks else "")
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(output_text, encoding="utf-8")
+        print(f"Converted {len(bib_blocks)} unique RIS record(s) to {args.out} (skipped {skipped_dups} duplicate DOI(s)).")
+    else:
+        print(output_text)
+    return 0
+
+
+def cmd_recency_check(args: argparse.Namespace) -> int:
+    """Checks % of primary journal/conference references and % published within last N years (SINTA/OJS standard)."""
+    if not args.bib.exists():
+        print(f"ERROR: BibTeX file not found: {args.bib}", file=sys.stderr)
+        return 1
+
+    text = args.bib.read_text(encoding="utf-8", errors="replace")
+    entry_re = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,", re.I)
+    matches = list(entry_re.finditer(text))
+    current_year = args.ref_year or datetime.date.today().year
+    cutoff_recent = current_year - args.years
+    cutoff_5y = current_year - 5
+
+    total = 0
+    primary_count = 0
+    recent_count = 0
+    last5_count = 0
+    older_keys: list[str] = []
+
+    for i, m in enumerate(matches):
+        etype = m.group(1).lower()
+        if etype in {"comment", "preamble", "string"}:
+            continue
+        key = m.group(2).strip()
+        body = text[m.end() : (matches[i + 1].start() if i + 1 < len(matches) else len(text))]
+        total += 1
+        if etype in {"article", "inproceedings", "proceedings"}:
+            primary_count += 1
+        ym = re.search(r"\b(?:year|date)\s*=\s*[\{\"']?\s*(\d{4})", body, re.I)
+        if ym:
+            yr = int(ym.group(1))
+            if yr >= cutoff_recent:
+                recent_count += 1
+            else:
+                older_keys.append(f"{key} ({yr})")
+            if yr >= cutoff_5y:
+                last5_count += 1
+        else:
+            older_keys.append(f"{key} (no year)")
+
+    primary_pct = round((primary_count / total) * 100.0, 1) if total else 0.0
+    recent_pct = round((recent_count / total) * 100.0, 1) if total else 0.0
+    last5_pct = round((last5_count / total) * 100.0, 1) if total else 0.0
+
+    rep = {
+        "bib_file": str(args.bib),
+        "total_references": total,
+        "primary_journal_or_proc_count": primary_count,
+        "primary_pct": primary_pct,
+        "recent_window_years": args.years,
+        "recent_count": recent_count,
+        "recent_pct": recent_pct,
+        "last_5_years_pct": last5_pct,
+        "meets_primary_target": primary_pct >= args.min_journal_pct,
+        "meets_recency_target": recent_pct >= args.min_recent_pct,
+        "older_or_undated_entries": older_keys[:20],
+    }
+
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+    else:
+        print(f"# Reference Recency & Primary-Source Audit: `{args.bib.name}`\n")
+        print(f"- **Total Entries:** `{total}`")
+        print(
+            f"- **Primary Journal/Proceedings Share:** `{primary_pct}%` ({primary_count}/{total}) "
+            f"-> {'PASS' if rep['meets_primary_target'] else 'WARN'} (target >= {args.min_journal_pct}%)"
+        )
+        print(
+            f"- **Published in Last {args.years} Years (>={cutoff_recent}):** `{recent_pct}%` ({recent_count}/{total}) "
+            f"-> {'PASS' if rep['meets_recency_target'] else 'WARN'} (target >= {args.min_recent_pct}%)"
+        )
+        print(f"- **Published in Last 5 Years (>={cutoff_5y}):** `{last5_pct}%` ({last5_count}/{total})")
+        if older_keys:
+            print(f"- **Older / Seminal / Undated Entries:** `{', '.join(older_keys[:12])}`")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Scholarly literature, World Bank official data, & BibTeX auditor.")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -506,6 +712,18 @@ def main() -> int:
     p_aud.add_argument("--bib", type=Path, required=True, help="Path to references.bib")
     p_aud.add_argument("--manuscript", type=Path, default=None, help="Optional .qmd/.md/.tex/.typ/.docx manuscript")
     p_aud.add_argument("--json", action="store_true")
+
+    p_ris = sub.add_parser("ris-to-bib", help="Convert Mendeley/Zotero .ris export into clean BibTeX with protected acronyms")
+    p_ris.add_argument("ris", type=Path, help="Path to .ris export file")
+    p_ris.add_argument("--out", type=Path, default=None, help="Write converted .bib output file")
+
+    p_rec = sub.add_parser("recency-check", help="Check % of primary journals and % published within last N years (SINTA/OJS)")
+    p_rec.add_argument("--bib", type=Path, required=True, help="Path to references.bib")
+    p_rec.add_argument("--years", type=int, default=10, help="Recency window in years (default: 10)")
+    p_rec.add_argument("--min-journal-pct", type=float, default=80.0, help="Target % primary articles (default: 80)")
+    p_rec.add_argument("--min-recent-pct", type=float, default=80.0, help="Target % recent references (default: 80)")
+    p_rec.add_argument("--ref-year", type=int, default=None, help="Override reference year (default: current year)")
+    p_rec.add_argument("--json", action="store_true")
 
     args = parser.parse_args()
 
@@ -573,6 +791,12 @@ def main() -> int:
 
         if args.cmd == "audit-bib":
             return cmd_audit_bib(args)
+
+        if args.cmd == "ris-to-bib":
+            return cmd_ris_to_bib(args)
+
+        if args.cmd == "recency-check":
+            return cmd_recency_check(args)
 
     except urllib.error.URLError as exc:
         print(

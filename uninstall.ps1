@@ -19,7 +19,9 @@ $writieSkills = @(
     "presentasi-sidang-poster",
     "olah-data-riset",
     "paten-hki-komersialisasi",
-    "beasiswa-karir-akademik"
+    "beasiswa-karir-akademik",
+    "etik-instrumen-riset",
+    "tridharma-rps-publik"
 )
 
 $skillRoots = @(

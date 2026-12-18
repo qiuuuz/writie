@@ -28,7 +28,9 @@ foreach ($docSkill in @(
     "hibah-pkm-proposal",
     "makalah-buku-kebijakan",
     "paten-hki-komersialisasi",
-    "beasiswa-karir-akademik"
+    "beasiswa-karir-akademik",
+    "etik-instrumen-riset",
+    "tridharma-rps-publik"
 )) {
     $sRoot = Join-Path $skillsDir $docSkill
     $sScripts = Join-Path $sRoot "scripts"
@@ -41,6 +43,7 @@ foreach ($docSkill in @(
 }
 Copy-Item $canonicalLawIslam (Join-Path $skillsDir "makalah-buku-kebijakan\references\law-and-islamic-studies.md") -Force
 Copy-Item $canonicalSloplint (Join-Path $skillsDir "profesor-research-mentor\scripts\academic_sloplint.py") -Force
+Copy-Item (Join-Path $repoRoot "scripts\writie_check.py") (Join-Path $skillsDir "karya-ilmiah-router\scripts\writie_check.py") -Force
 
 # 2. Validate YAML frontmatter & Markdown relative links inside all skills
 $linkRegex = [regex]'\[[^\]]+\]\((?!https?:|mailto:|#)([^)]+)\)'

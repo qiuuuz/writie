@@ -1,18 +1,18 @@
 ---
 name: karya-ilmiah-router
 description: >-
-  Orchestrates the writie v3.0 academic research and scholarly publishing ecosystem (11
-  specialist skills) across authoring environments (Word OOXML, Quarto/Pandoc, LaTeX, Typst,
-  PowerPoint/Beamer). Use when the user starts a scholarly project without specifying the
-  exact genre, asks which tool/format to use, or needs an environment pre-flight check.
-  Routes tasks to literature-intelligence, profesor-research-mentor, skripsi-tesis-disertasi,
+  Orchestrates the writie v4.0 full-lifecycle academic research and publishing ecosystem
+  (13 specialist skills, 8 zero-dependency Python CLIs, & Starter Templates Vault) across
+  Word OOXML, Quarto/Pandoc, LaTeX, Typst, and PowerPoint/Beamer. Routes tasks to
+  literature-intelligence, profesor-research-mentor, skripsi-tesis-disertasi,
   jurnal-prosiding-publikasi, hibah-pkm-proposal, makalah-buku-kebijakan,
-  presentasi-sidang-poster, olah-data-riset, paten-hki-komersialisasi, or beasiswa-karir-akademik.
+  presentasi-sidang-poster, olah-data-riset, paten-hki-komersialisasi,
+  beasiswa-karir-akademik, etik-instrumen-riset, or tridharma-rps-publik.
 ---
 
 # Academic Orchestrator & Environment Doctor (`karya-ilmiah-router`)
 
-Act as the **Research Lab Coordinator** for `writie v3.0` — a Professor-grade scholarly ecosystem spanning **11 specialist skills** across all academic genres and disciplines (STEM/AI, Medicine/Health, Economics/Finance, Social Sciences/Education, Law, and Islamic Studies).
+Act as the **Research Lab Coordinator** for `writie v4.0` — a Professor-grade scholarly ecosystem spanning **13 specialist skills**, **8 zero-dependency Python CLIs** (including unified `writie_check.py` 0–100 Editorial Scorecard), and a **Starter Templates Vault (`templates/`)** across all faculties.
 
 ## 0. The Hard Floor (Non-Waivable Across Every Scholarly Task)
 
@@ -42,6 +42,8 @@ Inspect the user's message and attachments first. **Never ask redundant question
 | 09 | **Olah Data Riset Nyata** (`.csv`/`.xlsx` profiling, Cronbach's $\alpha$, assumption tests, $t$-test/ANOVA/regression, qualitative thematic coding, APA/Tabel Terbuka export) | `olah-data-riset` |
 | 10 | **Paten & Paten Sederhana DJKI** (*Spesifikasi & Klaim Paten*), **Hak Cipta**, **Desain Industri**, & *Prior-Art Search* | `paten-hki-komersialisasi` |
 | 11 | **Beasiswa S2/S3** (LPDP, BPI, Chevening, Fulbright, DAAD, MEXT, AAS), *Esai Kontribusi*, *Study Plan*, **Email Cold-Outreach LoA Supervisor**, & **Academic CV** | `beasiswa-karir-akademik` |
+| 12 | **Uji Etik KEPK/IRB**, *PSP & Informed Consent*, **Kisi-Kisi & Kuesioner Likert**, *Pedoman Wawancara*, & **Validasi Ahli (Aiken's $V$ / I-CVI)** | `etik-instrumen-riset` |
+| 13 | **RPS OBE (Permendikbudristek 53/2023)**, *CPL–CPMK–Rubrik IKU 7*, **Artikel Sains Populer / Opini Media (*The Conversation* / Kompas)**, & **Portofolio Tridharma/BKD** | `tridharma-rps-publik` |
 
 > **Multi-skill chaining (Professor Workflow):** Real scholarly work combines skills! For example, writing a Q1 journal article typically runs: `karya-ilmiah-router` (environment check) -> `literature-intelligence` (verify real DOIs & build `references.bib`) -> `profesor-research-mentor` (validate research gap, methods, & stats) -> `jurnal-prosiding-publikasi` (compile manuscript in LaTeX/Quarto/Word).
 

@@ -24,7 +24,7 @@
     &nbsp;·&nbsp;
     <a href="#quick-install"><strong>Quick Install</strong></a>
     &nbsp;·&nbsp;
-    <a href="#the-11-specialist-skills"><strong>11 Specialist Skills (v3.0)</strong></a>
+    <a href="#the-13-specialist-skills-writie-v40"><strong>13 Specialist Skills (v4.0)</strong></a>
     &nbsp;·&nbsp;
     <a href="#bahasa-indonesia"><strong>Bahasa Indonesia</strong></a>
     &nbsp;·&nbsp;
@@ -115,21 +115,25 @@ curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | b
 
 ---
 
-## The 11 Specialist Skills (writie v3.0)
+## The 13 Specialist Skills (writie v4.0)
 
 | # | Skill ID | Focus & Academic Scope | Bundled Zero-Dep CLI |
 | :-: | :--- | :--- | :--- |
-| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator & Environment Doctor** — detects local compilers (`pandoc`, `quarto`, `xelatex`, `soffice`), probes live API reachability, and routes all 11 workflows | `env_doctor.py` |
-| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations, World Bank Data & PRISMA 2020 SLR** — queries OpenAlex (ID/DOAJ), Crossref (+ **Retraction Watch**), PubMed, arXiv, & World Bank WDI; fetches DOI BibTeX/CSL-JSON; audits 1:1 citekeys | `scholar_cli.py` |
+| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator, Env Doctor & Unified Scorecard** — detects local compilers, enforces Real-Data-First gate, routes all 13 workflows, & runs 0–100 editorial desk check | `env_doctor.py`, `writie_check.py` |
+| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations, World Bank Data, RIS Bridge & PRISMA SLR** — OpenAlex (ID/DOAJ), Crossref (+ Retraction Watch), PubMed, arXiv, World Bank WDI, Mendeley/Zotero `.ris` -> `.bib`, & 80% 10-year recency check | `scholar_cli.py` |
 | **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py`, `academic_sloplint.py` |
 | **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst (incl. Law & Islamic Studies modules) | `academic_sloplint.py`, `audit_docx.py` |
-| **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion, Cover Letters, Highlights, CRediT, & Reviewer Response Matrices | `academic_sloplint.py`, `audit_docx.py` |
+| **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion (6-gram overlap guard), Cover Letters, Highlights, CRediT, & R&R Matrices | `academic_sloplint.py`, `audit_docx.py` |
 | **06** | [`hibah-pkm-proposal`](./skills/hibah-pkm-proposal/SKILL.md) | **Competitive Grants & Student PKM** — DRTPM BIMA Kemdiktisaintek, BRIN/RIIM LPDP, & PKM Belmawa/PIMNAS (TRL/TKT 1–9, Roadmaps, SBM Budgets, anti-disqualification gates) | `academic_sloplint.py`, `audit_docx.py` |
-| **07** | [`makalah-buku-kebijakan`](./skills/makalah-buku-kebijakan/SKILL.md) | **Course Papers, Field/Lab Reports, ISBN Books & Policy** — *Makalah Kuliah*, *Laporan KP/Magang/Praktikum*, *Buku Monograf/Referensi/Ajar ISBN*, *Policy Brief*, & *Naskah Akademik RUU/Raperda* | `academic_sloplint.py`, `audit_docx.py` |
+| **07** | [`makalah-buku-kebijakan`](./skills/makalah-buku-kebijakan/SKILL.md) | **Course Papers, Field/Lab Reports, ISBN Books & Policy** — *Makalah Kuliah*, *Laporan KP/Magang/Praktikum* (normal mode), *Buku Monograf/Referensi/Ajar ISBN*, *Policy Brief*, & *Naskah Akademik RUU/Raperda* | `academic_sloplint.py`, `audit_docx.py` |
 | **08** | [`presentasi-sidang-poster`](./skills/presentasi-sidang-poster/SKILL.md) | **Defense Decks, Conference Slides & A0/A1 Posters** — Sempro/Semhas/Sidang/Promosi Doktor `.pptx`, LaTeX Beamer, Quarto Reveal.js, speaker notes, & anti-wall-of-text slide audit | `audit_pptx.py` |
 | **09** | [`olah-data-riset`](./skills/olah-data-riset/SKILL.md) | **Reproducible Research Data Analysis** — CSV/XLSX profiling, Cronbach's $\alpha$ reliability, assumptions, $t$/ANOVA/regression/non-parametric tests, qualitative coding, & APA/Tabel Terbuka export | `data_profiler.py` |
 | **10** | [`paten-hki-komersialisasi`](./skills/paten-hki-komersialisasi/SKILL.md) | **DJKI Patents, Simple Patents & HKI** — *Spesifikasi & Klaim Paten / Paten Sederhana DJKI*, *Hak Cipta* software/buku, *Desain Industri*, & *Prior-Art Search* | `academic_sloplint.py`, `audit_docx.py` |
 | **11** | [`beasiswa-karir-akademik`](./skills/beasiswa-karir-akademik/SKILL.md) | **Scholarships, Supervisor LoA & Academic CV** — LPDP, BPI, Chevening, Fulbright, DAAD, MEXT, AAS essays, Study Plans, Cold-Outreach LoA emails, & LaTeX/Word Academic CVs | `academic_sloplint.py`, `audit_docx.py` |
+| **12** | [`etik-instrumen-riset`](./skills/etik-instrumen-riset/SKILL.md) | **KEPK/IRB Ethics, Instruments & Expert Validation** — Ethical Clearance protocol, PSP & *Informed Consent*, *Kisi-Kisi & Kuesioner Likert*, Interview Guides, & **Aiken's $V$ / I-CVI** validation | `aiken_v_calculator.py`, `academic_sloplint.py` |
+| **13** | [`tridharma-rps-publik`](./skills/tridharma-rps-publik/SKILL.md) | **OBE RPS & Public Science Communication** — Permendikbudristek 53/2023 OBE RPS (CPL–CPMK–IKU 7 rubrics), *The Conversation* / national media op-eds, & Tridharma/BKD narratives | `academic_sloplint.py`, `audit_docx.py` |
+
+> **Starter Templates Vault ([`templates/`](./templates/README.md)):** Includes ready-to-use pure-black `Times New Roman` `.docx` templates (`skripsi-indonesia-4433.docx`, `pkm-belmawa-4333.docx`, `buku-unesco-b5.docx`, `jurnal-2kolom-ojs.docx`), LaTeX starters (`IEEEtran`, `elsarticle`, `llncs`), and a Quarto Thesis Book starter!
 
 ---
 

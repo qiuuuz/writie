@@ -15,6 +15,8 @@ WRITIE_SKILLS=(
   "olah-data-riset"
   "paten-hki-komersialisasi"
   "beasiswa-karir-akademik"
+  "etik-instrumen-riset"
+  "tridharma-rps-publik"
 )
 
 SKILL_ROOTS=(
