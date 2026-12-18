@@ -18,9 +18,10 @@ Operate as a **Principal Investigator & Corresponding Author** preparing submiss
 2. **MANDATORY REAL LITERATURE & DATA SEARCH FIRST:** Never write from memory alone! Use the companion `literature-intelligence` skill (if installed) or host search / user-supplied sources **before** drafting. Zero fabricated DOIs, zero retracted papers, and zero invented experimental/survey numbers!
 2. **100% PURE BLACK (`#000000`) & `Times New Roman` DEFAULT:** Unless the target journal's official template explicitly mandates another typeface/accent color, force `#000000` pure black ink and 4-slot `Times New Roman` across all headings, body text, captions, and monochrome **booktabs / Tabel Terbuka** (zero default Word `#2F5496` blue headings or colored corporate table headers!).
 3. **ZERO AI-SLOP PROSE:** Write tight, high-density scholarly paragraphs—never cliché AI openings (*"Di era digital..."*, *"In today's rapidly evolving..."*, *"delve"*, *"tapestry"*), never blog-style `**Bold:**` bullet lists inside *Introduction / Literature Review / Discussion*, and never raw `**markdown**` leaked into `.docx`.
-4. **MANDATORY NON-DESTRUCTIVE `academic_sloplint.py` SWEEP:** Before delivering any `.docx` (or `.md`/`.qmd`/`.tex`), run:
+4. **STRICT LOW-SIMILARITY ORIGINALITY (Turnitin / iThenticate Publication Tier):** Write every section via original multi-source structural synthesis (zero textbook boilerplate, no 5+ consecutive copied non-technical words, direct quotes $\le 5\%$). When converting a thesis into a journal paper, **substantially rewrite prose** and run `--check-sources <thesis_file>` to prevent self-plagiarism flags (never use evasion hacks or promise an exact detector score).
+5. **MANDATORY NON-DESTRUCTIVE `academic_sloplint.py` SWEEP:** Before delivering any `.docx` (or `.md`/`.qmd`/`.tex`), run:
    ```bash
-   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
+   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
    ```
    This writes a safe sanitized copy (`draft_clean.docx`) preserving the original file. Resolve every `[FAIL]` until it returns `PASS (exit code 0)`.
 

@@ -19,9 +19,10 @@ Supervise, draft, revise, format, and audit academic degree manuscripts across *
 2. **MANDATORY REAL SEARCH FIRST (Zero Fabricated Data/Refs):** Before drafting any chapter, use the companion `literature-intelligence` skill (if installed) or host search / user-supplied sources to verify real DOIs and official statistics! Never invent survey respondents, SPSS/SEM outputs, or fake BPS numbers.
 2. **100% PURE BLACK (`#000000`) & `Times New Roman` LOCK:** Strip Word's default blue `#2F5496` headings, `themeColor`, highlights, and colored table cells! Every heading, paragraph, caption, and table MUST be `#000000` black `Times New Roman` (unless the campus guide explicitly mandates another font), with monochrome **Tabel Terbuka** (horizontal top, header-bottom, and bottom borders only).
 3. **ZERO ACADEMIC AI-SLOP:** Write dense, multi-sentence analytical paragraphs synthesizing multiple sources. **Strictly forbidden**: *"Di era perkembangan teknologi yang semakin pesat..."*, *"Revolusi Industri 4.0"*, blog-style bullet lists with `**Bold Labels:**` inside chapters, em-dash (`—`) spam, or raw `**markdown**` leaked into `.docx`.
-4. **MANDATORY NON-DESTRUCTIVE GATE (`academic_sloplint.py`):** Before delivering any `.docx`, run:
+4. **STRICT LOW-SIMILARITY ORIGINALITY (Repository / Turnitin Tier):** Because S1–S3 theses enter university repositories and Turnitin screening, **eliminate memorized methodology boilerplate** (*"Populasi adalah wilayah generalisasi..."*), synthesize 2–3 sources per argument with fresh sentence structure (no 5+ consecutive copied non-technical words), keep direct quotes $\le 5\%$, and avoid repeating identical sentences across *Abstrak*, *Bab I*, and *Bab V* (never use cheating tricks or guarantee an exact Turnitin score).
+5. **MANDATORY NON-DESTRUCTIVE GATE (`academic_sloplint.py`):** Before delivering any `.docx`, run:
    ```bash
-   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
+   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
    ```
    This writes a safe sanitized copy (`draft_clean.docx`) preserving the original file. Fix every `[FAIL]` until `academic_sloplint.py` exits with `PASS (code 0)`!
 

@@ -74,6 +74,128 @@ CITATION_CUE_RE = re.compile(
 )
 EMPIRICAL_NUMBER_CLAIM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|persen|percent|responden|participants|pasien|sampel)\b", re.I)
 
+# Indonesian & English textbook boilerplate phrases that notoriously trigger Turnitin/iThenticate blocks
+# (Checked ONLY when --strict-originality is enabled for published/repository/grant works!)
+TURNITIN_BOILERPLATE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("ID Turnitin boilerplate ('Populasi adalah wilayah generalisasi')", re.compile(r"\bpopulasi\s+adalah\s+wilayah\s+generalisasi\b", re.I)),
+    ("ID Turnitin boilerplate ('Sampel adalah bagian dari jumlah dan karakteristik')", re.compile(r"\bsampel\s+adalah\s+bagian\s+dari\s+jumlah\s+dan\s+karakteristik\b", re.I)),
+    ("ID Turnitin boilerplate ('berlandaskan pada filsafat positivisme')", re.compile(r"\bberlandaskan\s+(?:pada\s+)?filsafat\s+positivisme\b", re.I)),
+    ("ID Turnitin boilerplate ('teknik pengumpulan data merupakan langkah yang paling strategis')", re.compile(r"\bteknik\s+pengumpulan\s+data\s+merupakan\s+langkah\s+yang\s+paling\s+(?:strategis|utama)\b", re.I)),
+    ("ID Turnitin boilerplate ('uji validitas digunakan untuk mengukur sah atau valid tidaknya')", re.compile(r"\buji\s+validitas\s+digunakan\s+untuk\s+mengukur\s+sah\s+atau\s+valid\s+tidaknya\b", re.I)),
+    ("ID Turnitin boilerplate ('uji reliabilitas adalah alat untuk mengukur suatu kuesioner')", re.compile(r"\buji\s+reliabilitas\s+adalah\s+alat\s+untuk\s+mengukur\s+suatu\s+kuesioner\b", re.I)),
+    ("ID Turnitin boilerplate ('uji normalitas bertujuan untuk menguji apakah dalam model regresi')", re.compile(r"\buji\s+normalitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+dalam\s+model\s+regresi\b", re.I)),
+    ("ID Turnitin boilerplate ('uji multikolinearitas bertujuan untuk menguji apakah model regresi')", re.compile(r"\buji\s+multikolinearitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+(?:pada\s+)?model\s+regresi\b", re.I)),
+    ("ID Turnitin boilerplate ('uji heteroskedastisitas bertujuan untuk menguji apakah dalam model regresi')", re.compile(r"\buji\s+heteroskedastisitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+dalam\s+model\s+regresi\b", re.I)),
+    ("ID Turnitin boilerplate ('definisi operasional variabel adalah')", re.compile(r"\bdefinisi\s+operasional\s+variabel\s+adalah\s+suatu\s+atribut\s+atau\s+sifat\b", re.I)),
+]
+
+
+def _normalize_tokens(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def _extract_plain_text(path: Path) -> str:
+    if path.suffix.lower() == ".docx":
+        try:
+            with zipfile.ZipFile(path, "r") as zf:
+                root = ET.fromstring(zf.read("word/document.xml"))
+            return "\n".join("".join(t.text or "" for t in p.findall(".//w:t", NS)) for p in root.findall(".//w:p", NS))
+        except Exception:
+            return ""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return ""
+
+
+def audit_strict_originality(
+    paragraphs: list[str],
+    sources_path: Path | None = None,
+    ngram_size: int = 6,
+) -> tuple[list[str], list[str], dict[str, Any]]:
+    """Checks Turnitin boilerplate clichés, direct-quote share, internal self-overlap, and 6-gram source overlap."""
+    fails: list[str] = []
+    warnings: list[str] = []
+    full_text = "\n".join(paragraphs)
+
+    # 1. Textbook methodology boilerplate detector
+    bp_hits: list[str] = []
+    for p_idx, para in enumerate(paragraphs, start=1):
+        for label, pat in TURNITIN_BOILERPLATE_PATTERNS:
+            m = pat.search(para)
+            if m:
+                bp_hits.append(f"P{p_idx} [{label}]")
+    if bp_hits:
+        fails.append(
+            f"TURNITIN BOILERPLATE RISK ({len(bp_hits)} hit(s)): " + "; ".join(bp_hits[:5]) +
+            ". Rewrite operationally for your specific study instead of copying textbook definitions!"
+        )
+
+    # 2. Direct-quote word share ceiling (<= 5% for publication-tier manuscripts)
+    quoted_spans = re.findall(r'["“]([^"”]{15,})["”]', full_text)
+    quoted_words = sum(len(q.split()) for q in quoted_spans)
+    total_words = max(len(full_text.split()), 1)
+    quote_pct = round((quoted_words / total_words) * 100.0, 1)
+    if total_words >= 300 and quote_pct > 5.0:
+        warnings.append(
+            f"Direct quotation share is {quote_pct}% (target <= 5% for low-similarity publications). "
+            "Convert non-statutory quotes into original multi-source synthesis."
+        )
+
+    # 3. Internal self-overlap (exact duplicate sentences >= 12 words across chapters/Abstract/Conclusion)
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", full_text) if len(s.split()) >= 12]
+    seen_sent: dict[str, int] = {}
+    dup_sentences: list[str] = []
+    for s in sentences:
+        norm = " ".join(_normalize_tokens(s))
+        if len(norm.split()) < 12:
+            continue
+        seen_sent[norm] = seen_sent.get(norm, 0) + 1
+        if seen_sent[norm] == 2:
+            dup_sentences.append(s[:85] + ("..." if len(s) > 85 else ""))
+    if dup_sentences:
+        warnings.append(
+            f"Internal self-overlap: {len(dup_sentences)} identical sentence(s) repeated verbatim across sections "
+            f"(e.g., \"{dup_sentences[0]}\"). Rephrase Abstract/Discussion/Conclusion distinctly."
+        )
+
+    # 4. External 6-gram overlap check against supplied source files / prior thesis
+    source_overlaps: list[dict[str, Any]] = []
+    if sources_path is not None and sources_path.exists():
+        ms_tokens = _normalize_tokens(full_text)
+        ms_ngrams = {
+            tuple(ms_tokens[i : i + ngram_size])
+            for i in range(max(0, len(ms_tokens) - ngram_size + 1))
+        }
+        src_files = [sources_path] if sources_path.is_file() else [
+            p for p in sources_path.rglob("*") if p.is_file() and p.suffix.lower() in {".txt", ".md", ".qmd", ".tex", ".docx"}
+        ]
+        for sf in src_files[:30]:
+            s_tokens = _normalize_tokens(_extract_plain_text(sf))
+            if len(s_tokens) < ngram_size:
+                continue
+            matched = []
+            for i in range(len(s_tokens) - ngram_size + 1):
+                ng = tuple(s_tokens[i : i + ngram_size])
+                if ng in ms_ngrams:
+                    matched.append(" ".join(ng))
+            if matched:
+                unique_hits = list(dict.fromkeys(matched))
+                source_overlaps.append({"source": sf.name, "matched_ngrams": len(unique_hits), "samples": unique_hits[:3]})
+        if source_overlaps:
+            summary = "; ".join(f"{o['source']} ({o['matched_ngrams']} {ngram_size}-grams, e.g. '{o['samples'][0]}')" for o in source_overlaps[:4])
+            fails.append(
+                f"SOURCE {ngram_size}-GRAM OVERLAP DETECTED: {summary}. "
+                "Rewrite matched spans using original structural synthesis with proper attribution."
+            )
+
+    return fails, warnings, {
+        "boilerplate_hits": len(bp_hits),
+        "direct_quote_pct": quote_pct,
+        "internal_duplicate_sentences": len(dup_sentences),
+        "source_overlap_files": len(source_overlaps),
+    }
+
 
 def _force_rpr_monochrome_and_font(r_pr: ET.Element, target_font: str) -> int:
     """Forces 4-slot font and #000000 color on a w:rPr element, stripping theme overrides."""
@@ -501,6 +623,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None, help="Output path for --fix-docx (default: <stem>_clean.docx)")
     parser.add_argument("--open-tables", action="store_true", help="With --fix-docx, convert all tables to monochrome Tabel Terbuka")
     parser.add_argument("--allow-color", action="store_true", help="Waive strict #000000 text check if target journal explicitly requires color")
+    parser.add_argument("--strict-originality", action="store_true", help="Enable publication-tier Turnitin boilerplate, quote-share, and self-overlap checks (for theses, journals, grants, ISBN books)")
+    parser.add_argument("--check-sources", type=Path, default=None, help="With --strict-originality, scan for 6-gram overlap against a reference source file or directory (e.g., prior thesis)")
     parser.add_argument("--bib", type=Path, default=None, help="Require verified references.bib file")
     parser.add_argument("--min-words", type=int, default=0, help="Enforce minimum word count threshold")
     parser.add_argument("--json", action="store_true")
@@ -550,6 +674,12 @@ def main() -> int:
         min_words=args.min_words,
     )
     all_fails.extend(p_fails)
+
+    if args.strict_originality or args.check_sources is not None:
+        o_fails, o_warns, o_stats = audit_strict_originality(paragraphs, sources_path=args.check_sources)
+        all_fails.extend(o_fails)
+        warnings.extend(o_warns)
+        stats.update(o_stats)
 
     passed = len(all_fails) == 0
     report = {

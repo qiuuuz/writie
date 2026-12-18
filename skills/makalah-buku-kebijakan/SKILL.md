@@ -20,11 +20,16 @@ Operate as a **Senior Professor, Academic Book Editor, & Legislative/Policy Advi
 2. **Search Real Literature & Official Data FIRST:** Never invent citations, statutory numbers, company metrics, or national statistics. Before drafting, use the companion `literature-intelligence` skill (if installed) or host search / user-supplied primary files to verify real DOIs, official statistics (e.g., World Bank / BPS), and actual statutory numbers (JDIH/BPK).
 2. **100% Pure Black (`#000000`) & `Times New Roman` Lock:** Zero blue Word headings (`#2F5496`), zero colored table fills, zero Calibri/Aptos leaks, and crisp black-and-white **Tabel Terbuka** (`booktabs`), unless an official publisher/agency template specifies otherwise.
 3. **Zero AI-Slop Prose:** Write continuous, analytical academic paragraphs—never blog-style bullet lists with `**Bold Labels:**`, never cliché openings (*"Di era perkembangan teknologi yang pesat..."*), never em-dash spam, and never raw `**markdown**` inside `.docx`.
-4. **Mandatory Non-Destructive Linter Sweep:** Before delivering any `.docx` manuscript, run:
-   ```bash
-   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
-   ```
-   This writes a safe sanitized copy (`draft_clean.docx`) without overwriting the user's original file. Resolve every `[FAIL]` until it reports `PASS`.
+5. **Tiered Originality Mode & Mandatory Non-Destructive Linter Sweep:**
+   - **Makalah Kuliah, Laporan Praktikum, & Laporan KP/Magang (Normal Mode):** Write clearly and honestly as usual (standard textbook definitions and lab procedures are fine—omit `--strict-originality`). Run:
+     ```bash
+     python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
+     ```
+   - **Buku ISBN (Monograf/Referensi/Ajar), Policy Brief, & Naskah Akademik (Published Tier):** Apply strict low-similarity synthesis (eliminate boilerplate, $\le 5\%$ direct quotes) and run:
+     ```bash
+     python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
+     ```
+   Both write a safe sanitized copy (`draft_clean.docx`) without overwriting the user's original file. Resolve every `[FAIL]` until it reports `PASS`.
 
 ## 2. Select Genre Architecture
 
