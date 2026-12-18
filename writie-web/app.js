@@ -13,6 +13,22 @@ ScrollTrigger.config({ ignoreMobileResize: true });
    1. CLI VERIFIER SAMPLES & UI CONTROLS (White-Black Default, Lang, Copy)
    ========================================================================== */
 const CLI_SAMPLES = {
+  sloplint: `$ python skills/skripsi-tesis-disertasi/scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality --web-check
+
+# writie Academic Sloplint: draft_clean.docx -> PASS
+- Safe Sanitized Copy : draft_clean.docx (original preserved, #000000 black + 4-slot Times New Roman)
+- Pre-Turnitin Risk   : VERY LOW (<5% — publication-ready)
+- Boilerplate Hits    : 0 / 42 ID+EN patterns | Direct Quotes: 2.1% (<= 5%)
+- OpenAlex + Wiki     : 0 / 8 sampled sentences overlapped (0.0% web overlap)`,
+
+  mendeley: `$ node mcp/mendeley-json-mcp.mjs   # Registered via mcp_config.json (Zero API Key)
+
+[MCP] Server ready: writie-mendeley-json v1.0.0 (5 tools)
+-> mendeley_search({ query: "AlphaFold", library_path: "references/mendeley.json" })
+   Matched 1 verified item: Jumper et al. (2021), Nature, DOI: 10.1038/s41586-021-03819-2
+-> mendeley_recency_audit({ years: 10 })
+   primary_journal_pct: 100% | within_last_10_years_pct: 100% (SINTA/OJS READY)`,
+
   scholar: `$ python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
 
 - [VERIFIED] 10.1038/s41586-021-03819-2
