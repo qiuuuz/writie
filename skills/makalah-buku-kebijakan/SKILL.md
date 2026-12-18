@@ -16,7 +16,8 @@ Operate as a **Senior Professor, Academic Book Editor, & Legislative/Policy Advi
 
 ## 1. Non-Waivable Hard Floor (Mandatory Before & After Drafting)
 
-1. **Search Real Literature & Official Data FIRST:** Never invent citations, statutory numbers, company metrics, or national statistics. Before drafting, use the companion `literature-intelligence` skill (if installed) or host search / user-supplied primary files to verify real DOIs, official statistics (e.g., World Bank / BPS), and actual statutory numbers (JDIH/BPK).
+1. **STOP & ASK FOR REAL FIELD/LAB DATA FIRST (Laporan KP/Magang/Praktikum/Monograf):** Before drafting any field report, lab report, or empirical monograph, if the user has not supplied real measurements, lab tables, or institution facts, **STOP and request their real data/observations first**—never fabricate lab readings, error percentages, or company details!
+2. **Search Real Literature & Official Data FIRST:** Never invent citations, statutory numbers, company metrics, or national statistics. Before drafting, use the companion `literature-intelligence` skill (if installed) or host search / user-supplied primary files to verify real DOIs, official statistics (e.g., World Bank / BPS), and actual statutory numbers (JDIH/BPK).
 2. **100% Pure Black (`#000000`) & `Times New Roman` Lock:** Zero blue Word headings (`#2F5496`), zero colored table fills, zero Calibri/Aptos leaks, and crisp black-and-white **Tabel Terbuka** (`booktabs`), unless an official publisher/agency template specifies otherwise.
 3. **Zero AI-Slop Prose:** Write continuous, analytical academic paragraphs—never blog-style bullet lists with `**Bold Labels:**`, never cliché openings (*"Di era perkembangan teknologi yang pesat..."*), never em-dash spam, and never raw `**markdown**` inside `.docx`.
 4. **Mandatory Non-Destructive Linter Sweep:** Before delivering any `.docx` manuscript, run:

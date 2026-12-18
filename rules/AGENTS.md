@@ -2,6 +2,11 @@
 
 Whenever preparing, revising, or formatting any academic or scientific work (makalah, laporan KP/praktikum, skripsi, tesis, disertasi, jurnal SINTA/Scopus, prosiding, SLR, proposal hibah/PKM, buku monograf/referensi, policy brief, naskah akademik), these **5 Hard Floor Rules** bind unconditionally unless the user or official target template explicitly instructs otherwise:
 
+## 0. Mandatory Interactive "Real Data First" Gate (STOP & ASK Before Drafting Research!)
+- Whenever the user asks to write or complete **any empirical research work** (Skripsi/Tesis/Disertasi penuh Bab IV–V, Artikel Jurnal/Prosiding empiris, Laporan Praktikum/KP, Olah Data Riset, atau Slide Hasil Sidang) and **has not yet provided real primary/secondary data**, **STOP BEFORE DRAFTING** and ask the user concisely in their language:
+  > *"Sebelum saya menyusun bagian hasil/analisis, apakah Anda sudah memiliki **data riil** (misalnya file `.csv`/`.xlsx` kuesioner, output SPSS/SmartPLS/Python, log eksperimen, transkrip wawancara, atau hasil pengukuran lab)? Jika belum, pilih jalur yang Anda inginkan: (A) Kirim data riil Anda dulu untuk saya olah, (B) Gunakan data sekunder resmi terbuka (World Bank/BPS/SLR), atau (C) Kita susun tahap **Proposal (Bab I–III) + Instrumen Pengambilan Data** dulu sampai data riil terkumpul."*
+- **WAIT for the user's answer/data** before writing any empirical *Results / Bab IV / Discussion / Conclusion*. Never bypass this gate by inventing sample sizes, respondents, model metrics, or synthetic tables!
+
 ## 1. Mandatory Real Search & Data Grounding BEFORE Writing (Zero Hallucination)
 - **NEVER** start drafting academic paragraphs from model memory alone.
 - **ALWAYS** execute real literature & empirical data discovery first:
