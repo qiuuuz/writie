@@ -65,3 +65,15 @@ When the user requests a **Systematic Literature Review**, **Scoping Review**, *
 3. Define explicit **Inclusion & Exclusion Criteria** before screening.
 4. Track exact **PRISMA 2020 Flow Counts** (*Identified* -> *Duplicates removed* -> *Title/Abstract screened* -> *Full-text assessed* -> *Excluded with reasons* -> *Included*) in `data/screening_log.csv`—never invent screening counts!
 5. Apply a domain-appropriate **Quality / Risk-of-Bias Appraisal** (`RoB 2`, `Newcastle-Ottawa`, `CASP`, `MMAT`, `Kitchenham QA`).
+
+## 5. Optional Mendeley JSON MCP Integration (`writie-mendeley-json`)
+
+When the `writie-mendeley-json` MCP server is enabled in the user's AI client, prefer its live JSON tools to query and cite directly from the user's real Mendeley library:
+- **Zero-API Local CSL-JSON Mode (Recommended):** User exports their Mendeley collection via `File -> Export -> CSL JSON (*.json)` and points `MENDELEY_JSON_PATH` (or passes `library_path`) to that file.
+- **Available MCP Tools:**
+  - `mendeley_status` — verify active library path, item count, and optional cloud token state.
+  - `mendeley_search` — search real items by keyword, author, or minimum year (`source: "local"` or `"cloud"`).
+  - `mendeley_get_citation` — retrieve exact `apa7`, `bibtex`, or `csl-json` citations by item ID or DOI.
+  - `mendeley_add_from_doi` — resolve a verified DOI via `https://doi.org/<doi>` and append it (deduplicated) to the local CSL-JSON library for re-import into Mendeley.
+  - `mendeley_recency_audit` — audit primary journal percentage and 5-year / 10-year recency compliance.
+- **Fallback:** If the MCP server is not enabled, use `scripts/scholar_cli.py ris-to-bib` for Mendeley `.ris` exports or `fetch-bib` for DOI-based BibTeX generation.

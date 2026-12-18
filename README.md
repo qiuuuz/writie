@@ -161,6 +161,17 @@ python skills/skripsi-tesis-disertasi/scripts/audit_docx.py submission/skripsi-f
 
 ---
 
+## Mendeley JSON MCP Server (`writie-mendeley-json`)
+
+`writie` ships with a **zero-dependency Node.js MCP Server** ([`mcp/mendeley-json-mcp.mjs`](./mcp/mendeley-json-mcp.mjs) & [`mcp_config.json`](./mcp_config.json)) so your AI agent can query, cite, and audit your real Mendeley references directly via JSON:
+
+- **Mode 1 — Local Mendeley CSL-JSON (Recommended, Zero API Key):** Export your Mendeley folder via **File → Export → CSL JSON (`*.json`)**, then set `MENDELEY_JSON_PATH` (or pass `library_path`). Works 100% offline.
+- **Mode 2 — Mendeley Cloud REST API JSON (Optional):** Set `MENDELEY_ACCESS_TOKEN` to query `https://api.mendeley.com/documents` directly.
+- **5 Built-in MCP Tools:** `mendeley_status`, `mendeley_search`, `mendeley_get_citation` (`apa7` / `bibtex` / `csl-json`), `mendeley_add_from_doi`, and `mendeley_recency_audit`.
+- See full setup instructions in [`mcp/README.md`](./mcp/README.md).
+
+---
+
 ## Bahasa Indonesia
 
 <img src="./docs/assets/writie-lockup.svg" alt="writie" height="64">
@@ -177,19 +188,15 @@ python skills/skripsi-tesis-disertasi/scripts/audit_docx.py submission/skripsi-f
 ### Struktur Repositori & Deploy Web 3D
 
 ```text
-karya-ilmiah-aiagent-skills/
-├── plugin.json                        # Manifest Plugin Native (writie)
-├── skills/                            # 6 Skill Spesialis + references/ + scripts/
-├── dist/                              # 6 Arsip .zip mandiri siap unggah
+writie-skills/
+├── plugin.json                        # Manifest Plugin Native (writie v4.0)
+├── mcp_config.json                    # Konfigurasi MCP Server Mendeley JSON
+├── mcp/                               # Zero-dep Mendeley CSL-JSON & Cloud MCP Server
+├── skills/                            # 13 Skill Spesialis + references/ + scripts/
+├── templates/                         # Starter Templates (.docx, LaTeX, Quarto)
+├── dist/                              # 13 Arsip .zip mandiri siap unggah
 ├── docs/assets/                       # SVG kinetik/arsitektural & screenshot web
-│   ├── logo-writie.svg
-│   ├── writie-lockup.svg
-│   ├── writie-hero-banner.svg
-│   ├── writie-architecture.svg
-│   ├── badge-live-web.svg
-│   ├── badge-spec.svg
-│   └── writie-web-preview.jpg
-├── web/                               # Website promosi 3D statis (Three.js + GSAP)
+├── writie-web/                        # Website promosi 3D statis (Three.js + GSAP)
 └── scripts/package-dist.ps1           # Validator tautan & pembuat ulang dist/*.zip
 ```
 

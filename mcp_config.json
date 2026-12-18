@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "writie-mendeley-json": {
+      "command": "node",
+      "args": ["./mcp/mendeley-json-mcp.mjs"],
+      "env": {
+        "MENDELEY_JSON_PATH": "./references/mendeley-library.json"
+      }
+    }
+  }
+}

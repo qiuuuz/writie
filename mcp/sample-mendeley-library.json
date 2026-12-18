@@ -1,0 +1,31 @@
+[
+  {
+    "id": "jumper2021alphafold",
+    "type": "article-journal",
+    "title": "Highly accurate protein structure prediction with AlphaFold",
+    "container-title": "Nature",
+    "volume": "596",
+    "issue": "7873",
+    "page": "583-589",
+    "DOI": "10.1038/s41586-021-03819-2",
+    "issued": { "date-parts": [[2021]] },
+    "author": [
+      { "family": "Jumper", "given": "John" },
+      { "family": "Evans", "given": "Richard" }
+    ]
+  },
+  {
+    "id": "page2021prisma",
+    "type": "article-journal",
+    "title": "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews",
+    "container-title": "BMJ",
+    "volume": "372",
+    "page": "n71",
+    "DOI": "10.1136/bmj.n71",
+    "issued": { "date-parts": [[2021]] },
+    "author": [
+      { "family": "Page", "given": "Matthew J." },
+      { "family": "McKenzie", "given": "Joanne E." }
+    ]
+  }
+]
