@@ -21,8 +21,9 @@ Operate as a **Principal Investigator & Corresponding Author** preparing submiss
 4. **STRICT LOW-SIMILARITY ORIGINALITY (Turnitin / iThenticate Publication Tier):** Write every section via original multi-source structural synthesis (zero textbook boilerplate, no 5+ consecutive copied non-technical words, direct quotes $\le 5\%$). When converting a thesis into a journal paper, **substantially rewrite prose** and run `--check-sources <thesis_file>` to prevent self-plagiarism flags (never use evasion hacks or promise an exact detector score).
 5. **MANDATORY NON-DESTRUCTIVE `academic_sloplint.py` SWEEP:** Before delivering any `.docx` (or `.md`/`.qmd`/`.tex`), run:
    ```bash
-   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
+   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality --web-check
    ```
+   *(Auto-Rewrite Loop: if any of the 42 Turnitin boilerplate patterns, `--check-sources` thesis overlap, or OpenAlex/Wikipedia 6-gram overlaps fire, rewrite every flagged sentence structurally and re-run until `0` flagged spans / `PASS`.)*
    This writes a safe sanitized copy (`draft_clean.docx`) preserving the original file. Resolve every `[FAIL]` until it returns `PASS (exit code 0)`.
 
 ## 1. Identify Operating Mode & Authoring Environment

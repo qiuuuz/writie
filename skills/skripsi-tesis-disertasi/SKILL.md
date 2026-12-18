@@ -22,8 +22,9 @@ Supervise, draft, revise, format, and audit academic degree manuscripts across *
 4. **STRICT LOW-SIMILARITY ORIGINALITY (Repository / Turnitin Tier):** Because S1–S3 theses enter university repositories and Turnitin screening, **eliminate memorized methodology boilerplate** (*"Populasi adalah wilayah generalisasi..."*), synthesize 2–3 sources per argument with fresh sentence structure (no 5+ consecutive copied non-technical words), keep direct quotes $\le 5\%$, and avoid repeating identical sentences across *Abstrak*, *Bab I*, and *Bab V* (never use cheating tricks or guarantee an exact Turnitin score).
 5. **MANDATORY NON-DESTRUCTIVE GATE (`academic_sloplint.py`):** Before delivering any `.docx`, run:
    ```bash
-   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
+   python scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality --web-check
    ```
+   *(Auto-Rewrite Loop: if any of the 42 Turnitin boilerplate patterns or OpenAlex/Wikipedia 6-gram overlaps fire, rewrite every flagged sentence operationally and re-run until `0` flagged spans / `PASS`.)*
    This writes a safe sanitized copy (`draft_clean.docx`) preserving the original file. Fix every `[FAIL]` until `academic_sloplint.py` exits with `PASS (code 0)`!
 
 ## 1. Identify Degree Tier, Milestone Stage & Authoring Environment

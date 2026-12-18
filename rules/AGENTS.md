@@ -34,14 +34,14 @@ Whenever preparing, revising, or formatting any academic or scientific work (mak
 - Whenever Python 3 is available and a `.docx` file is produced, **YOU MUST RUN**:
   - **For Published / Repository / Grant Works** (*Skripsi, Tesis, Disertasi, Jurnal SINTA/Scopus, Prosiding, Hibah/PKM, Buku ISBN*):
     ```bash
-    python <skill-dir>/scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality
+    python <skill-dir>/scripts/academic_sloplint.py draft.docx --fix-docx --open-tables --strict-originality --web-check
     ```
-    *(Add `--check-sources <prior_thesis_or_refs>` when converting a thesis into a journal paper or working from attached text sources!)*
+    *(Add `--check-sources <prior_thesis_or_refs>` when converting a thesis into a journal paper or working from attached text sources! `--web-check` runs a free Pre-Turnitin 6-gram check against OpenAlex scholarly abstracts and Wikipedia with zero API key.)*
   - **For Coursework & Lab Reports** (*Makalah Kuliah, Laporan Praktikum, Laporan KP/Magang*):
     ```bash
     python <skill-dir>/scripts/academic_sloplint.py draft.docx --fix-docx --open-tables
     ```
-    *(Normal academic mode—do NOT apply `--strict-originality` restrictions to routine coursework or lab reports.)*
+    *(Normal academic mode—do NOT apply `--strict-originality` or `--web-check` to routine coursework or lab reports.)*
 - `--fix-docx` always writes a safe sanitized copy (`draft_clean.docx` or `--output <path>`) and **never** overwrites the user's original file. Fix **every** reported `[FAIL]` until `academic_sloplint.py` exits with `PASS (code 0)` before delivering the sanitized file!
 
 ## 6. Tiered Low-Similarity Originality Protocol (Zero Cheating, Organically Low Turnitin/iThenticate)
@@ -49,5 +49,6 @@ Whenever preparing, revising, or formatting any academic or scientific work (mak
   1. **Zero Textbook Methodology Boilerplate:** Never paste memorized textbook definitions (*"Populasi adalah wilayah generalisasi..."*, *"berlandaskan pada filsafat positivisme..."*) that trigger red Turnitin blocks across Indonesian repositories—write operationally for the exact study context.
   2. **Multi-Source Structural Synthesis (Not Synonym Swapping):** Synthesize ideas from 2–3 verified sources in freshly structured sentences; avoid copying $\ge 5$ consecutive non-technical words from any source.
   3. **Direct-Quote Ceiling ($\le 5\%$):** Reserve verbatim quotes strictly for statutes, sacred texts, or informant transcripts; express everything else as original synthesis with proper citations, and rephrase Abstract/Introduction/Conclusion distinctly to prevent self-overlap.
-  4. **Never cheat or guarantee scores:** Never use hidden characters, white-text hacks, or synonym spinners, and never promise an exact Turnitin percentage.
+  4. **Mandatory Auto-Rewrite Loop (0 Flagged Spans Before Delivery):** Whenever `--strict-originality --web-check` flags **any** boilerplate hit (42 ID/EN patterns), local `--check-sources` 6-gram overlap, or OpenAlex/Wikipedia web overlap, **DO NOT deliver the draft yet**. Automatically rewrite every flagged sentence (`P<n>`) structurally using operational study-specific phrasing and multi-source synthesis, then re-run until `boilerplate_hits = 0`, `web_flagged_sentences = []`, and `pre_turnitin_risk_band = VERY LOW (<5%)` or `LOW (5-12%)`.
+  5. **Never cheat or guarantee scores:** Never use hidden characters, white-text hacks, or synonym spinners, and never promise an exact Turnitin percentage (since Turnitin's private student-paper repository is closed).
 - **Coursework & Lab Reports (*Makalah Kuliah, Laporan Praktikum, Laporan KP/Magang*):** Write cleanly and honestly with proper citations as usual—standard textbook definitions and laboratory procedures are acceptable without strict anti-similarity rewriting.

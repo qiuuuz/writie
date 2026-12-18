@@ -26,11 +26,16 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import shutil
+import ssl
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
@@ -74,19 +79,66 @@ CITATION_CUE_RE = re.compile(
 )
 EMPIRICAL_NUMBER_CLAIM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|persen|percent|responden|participants|pasien|sampel)\b", re.I)
 
-# Indonesian & English textbook boilerplate phrases that notoriously trigger Turnitin/iThenticate blocks
+# Strict HTTPS allowlist for optional free Pre-Turnitin scholarly & encyclopedia overlap checks
+PRE_TURNITIN_ALLOWED_HOSTS = {"api.openalex.org", "id.wikipedia.org", "en.wikipedia.org"}
+ID_STOPWORDS = {
+    "yang", "dan", "di", "ke", "dari", "pada", "untuk", "dengan", "adalah", "dalam",
+    "ini", "itu", "atau", "juga", "tidak", "dapat", "oleh", "sebagai", "tersebut",
+    "penelitian", "bahwa", "secara", "akan", "telah", "antara", "serta", "karena",
+}
+EN_STOPWORDS = {
+    "the", "and", "of", "to", "in", "a", "is", "that", "for", "with", "as", "on",
+    "by", "are", "this", "from", "or", "be", "an", "which", "was", "were", "study",
+    "research", "between", "using", "their", "these", "also", "more", "than",
+}
+
+# 42 Indonesian & English textbook boilerplate phrases that notoriously trigger Turnitin/iThenticate blocks
 # (Checked ONLY when --strict-originality is enabled for published/repository/grant works!)
 TURNITIN_BOILERPLATE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    # --- Indonesian Methodology & Statistics Textbook Clichés (Sugiyono, Ghozali, Arikunto, Moleong) ---
     ("ID Turnitin boilerplate ('Populasi adalah wilayah generalisasi')", re.compile(r"\bpopulasi\s+adalah\s+wilayah\s+generalisasi\b", re.I)),
     ("ID Turnitin boilerplate ('Sampel adalah bagian dari jumlah dan karakteristik')", re.compile(r"\bsampel\s+adalah\s+bagian\s+dari\s+jumlah\s+dan\s+karakteristik\b", re.I)),
     ("ID Turnitin boilerplate ('berlandaskan pada filsafat positivisme')", re.compile(r"\bberlandaskan\s+(?:pada\s+)?filsafat\s+positivisme\b", re.I)),
+    ("ID Turnitin boilerplate ('berlandaskan pada filsafat postpositivisme')", re.compile(r"\bberlandaskan\s+(?:pada\s+)?filsafat\s+postpositivisme\b", re.I)),
     ("ID Turnitin boilerplate ('teknik pengumpulan data merupakan langkah yang paling strategis')", re.compile(r"\bteknik\s+pengumpulan\s+data\s+merupakan\s+langkah\s+yang\s+paling\s+(?:strategis|utama)\b", re.I)),
     ("ID Turnitin boilerplate ('uji validitas digunakan untuk mengukur sah atau valid tidaknya')", re.compile(r"\buji\s+validitas\s+digunakan\s+untuk\s+mengukur\s+sah\s+atau\s+valid\s+tidaknya\b", re.I)),
-    ("ID Turnitin boilerplate ('uji reliabilitas adalah alat untuk mengukur suatu kuesioner')", re.compile(r"\buji\s+reliabilitas\s+adalah\s+alat\s+untuk\s+mengukur\s+suatu\s+kuesioner\b", re.I)),
+    ("ID Turnitin boilerplate ('uji reliabilitas adalah alat untuk mengukur suatu kuesioner')", re.compile(r"\buji\s+reliabilitas\s+(?:adalah|merupakan)\s+alat\s+untuk\s+mengukur\s+suatu\s+kuesioner\b", re.I)),
     ("ID Turnitin boilerplate ('uji normalitas bertujuan untuk menguji apakah dalam model regresi')", re.compile(r"\buji\s+normalitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+dalam\s+model\s+regresi\b", re.I)),
-    ("ID Turnitin boilerplate ('uji multikolinearitas bertujuan untuk menguji apakah model regresi')", re.compile(r"\buji\s+multikolinearitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+(?:pada\s+)?model\s+regresi\b", re.I)),
+    ("ID Turnitin boilerplate ('uji multikolinearitas bertujuan untuk menguji apakah model regresi')", re.compile(r"\buji\s+multikolinearitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+(?:pada\s+|dalam\s+)?model\s+regresi\b", re.I)),
     ("ID Turnitin boilerplate ('uji heteroskedastisitas bertujuan untuk menguji apakah dalam model regresi')", re.compile(r"\buji\s+heteroskedastisitas\s+bertujuan\s+untuk\s+menguji\s+apakah\s+dalam\s+model\s+regresi\b", re.I)),
-    ("ID Turnitin boilerplate ('definisi operasional variabel adalah')", re.compile(r"\bdefinisi\s+operasional\s+variabel\s+adalah\s+suatu\s+atribut\s+atau\s+sifat\b", re.I)),
+    ("ID Turnitin boilerplate ('uji autokorelasi bertujuan menguji apakah dalam model regresi')", re.compile(r"\buji\s+autokorelasi\s+bertujuan\s+(?:untuk\s+)?menguji\s+apakah\s+dalam\s+model\s+regresi\b", re.I)),
+    ("ID Turnitin boilerplate ('definisi operasional variabel adalah suatu atribut atau sifat')", re.compile(r"\bdefinisi\s+operasional\s+variabel\s+adalah\s+suatu\s+atribut\s+atau\s+sifat\b", re.I)),
+    ("ID Turnitin boilerplate ('variabel penelitian adalah segala sesuatu yang berbentuk apa saja')", re.compile(r"\bvariabel\s+penelitian\s+adalah\s+segala\s+sesuatu\s+yang\s+berbentuk\s+apa\s+saja\b", re.I)),
+    ("ID Turnitin boilerplate ('hipotesis merupakan jawaban sementara terhadap rumusan masalah')", re.compile(r"\bhipotesis\s+(?:merupakan|adalah)\s+jawaban\s+sementara\s+terhadap\s+rumusan\s+masalah\b", re.I)),
+    ("ID Turnitin boilerplate ('skala likert digunakan untuk mengukur sikap pendapat dan persepsi')", re.compile(r"\bskala\s+likert\s+digunakan\s+untuk\s+mengukur\s+sikap,\s*pendapat,?\s*dan\s+persepsi\b", re.I)),
+    ("ID Turnitin boilerplate ('kuesioner merupakan teknik pengumpulan data yang dilakukan dengan cara memberi seperangkat')", re.compile(r"\bkuesioner\s+(?:merupakan|adalah)\s+teknik\s+pengumpulan\s+data\s+yang\s+dilakukan\s+dengan\s+cara\s+memberi\b", re.I)),
+    ("ID Turnitin boilerplate ('data primer adalah sumber data yang langsung memberikan data')", re.compile(r"\bdata\s+primer\s+(?:adalah|merupakan)\s+sumber\s+data\s+yang\s+langsung\s+memberikan\s+data\b", re.I)),
+    ("ID Turnitin boilerplate ('data sekunder adalah sumber yang tidak langsung memberikan data')", re.compile(r"\bdata\s+sekunder\s+(?:adalah|merupakan)\s+sumber\s+(?:data\s+)?yang\s+tidak\s+langsung\s+memberikan\s+data\b", re.I)),
+    ("ID Turnitin boilerplate ('purposive sampling adalah teknik penentuan sampel dengan pertimbangan tertentu')", re.compile(r"\bpurposive\s+sampling\s+(?:adalah|merupakan)\s+teknik\s+penentuan\s+sampel\s+dengan\s+pertimbangan\s+tertentu\b", re.I)),
+    ("ID Turnitin boilerplate ('koefisien determinasi pada intinya mengukur seberapa jauh kemampuan model')", re.compile(r"\bkoefisien\s+determinasi\s+(?:\([^)]+\)\s+)?pada\s+intinya\s+mengukur\s+seberapa\s+jauh\s+kemampuan\s+model\b", re.I)),
+    ("ID Turnitin boilerplate ('uji statistik t pada dasarnya menunjukkan seberapa jauh pengaruh satu variabel')", re.compile(r"\buji\s+(?:statistik\s+)?t\s+pada\s+dasarnya\s+menunjukkan\s+seberapa\s+jauh\s+pengaruh\b", re.I)),
+    ("ID Turnitin boilerplate ('uji statistik f pada dasarnya menunjukkan apakah semua variabel independen')", re.compile(r"\buji\s+(?:statistik\s+)?f\s+pada\s+dasarnya\s+menunjukkan\s+apakah\s+semua\s+variabel\b", re.I)),
+    ("ID Turnitin boilerplate ('analisis regresi linier berganda digunakan untuk meramalkan bagaimana keadaan')", re.compile(r"\banalisis\s+regresi\s+lini?er\s+berganda\s+digunakan\s+untuk\s+(?:meramalkan|mengetahui)\s+(?:bagaimana\s+keadaan|pengaruh\s+dua\s+atau\s+lebih)\b", re.I)),
+    ("ID Turnitin boilerplate ('kerangka pemikiran merupakan model konseptual tentang bagaimana teori')", re.compile(r"\bkerangka\s+(?:berpikir|pemikiran)\s+(?:merupakan|adalah)\s+model\s+konseptual\s+tentang\s+bagaimana\s+teori\b", re.I)),
+    ("ID Turnitin boilerplate ('triangulasi diartikan sebagai teknik pengumpulan data yang bersifat menggabungkan')", re.compile(r"\btriangulasi\s+diartikan\s+sebagai\s+teknik\s+pengumpulan\s+data\s+yang\s+bersifat\s+menggabungkan\b", re.I)),
+    ("ID Turnitin boilerplate ('reduksi data berarti merangkum memilih hal-hal yang pokok')", re.compile(r"\breduksi\s+data\s+(?:berarti|adalah)\s+merangkum,?\s*memilih\s+(?:dan\s+memilah\s+)?hal-?hal\s+yang\s+pokok\b", re.I)),
+    ("ID Turnitin boilerplate ('wawancara digunakan sebagai teknik pengumpulan data apabila peneliti ingin melakukan studi pendahuluan')", re.compile(r"\bwawancara\s+digunakan\s+sebagai\s+teknik\s+pengumpulan\s+data\s+apabila\s+peneliti\s+ingin\s+melakukan\b", re.I)),
+    ("ID Turnitin boilerplate ('observasi sebagai teknik pengumpulan data mempunyai ciri yang spesifik')", re.compile(r"\bobservasi\s+sebagai\s+teknik\s+pengumpulan\s+data\s+mempunyai\s+ciri\s+yang\s+spesifik\b", re.I)),
+    ("ID Turnitin boilerplate ('dokumentasi merupakan catatan peristiwa yang sudah berlalu')", re.compile(r"\bdokumen(?:tasi)?\s+(?:merupakan|adalah)\s+catatan\s+peristiwa\s+yang\s+sudah\s+berlalu\b", re.I)),
+    ("ID Turnitin boilerplate ('penelitian deskriptif kualitatif bertujuan untuk menggambarkan melukiskan')", re.compile(r"\bpenelitian\s+deskriptif\s+kualitatif\s+(?:bertujuan|adalah)\s+untuk\s+menggambarkan,?\s*melukiskan\b", re.I)),
+    ("ID Turnitin boilerplate ('metode penelitian pada dasarnya merupakan cara ilmiah untuk mendapatkan data')", re.compile(r"\bmetode\s+penelitian\s+pada\s+dasarnya\s+merupakan\s+cara\s+ilmiah\s+untuk\s+mendapatkan\s+data\b", re.I)),
+    ("ID Turnitin boilerplate ('instrumen penelitian adalah suatu alat yang digunakan mengukur fenomena alam')", re.compile(r"\binstrumen\s+penelitian\s+adalah\s+suatu\s+alat\s+yang\s+digunakan\s+(?:untuk\s+)?mengukur\s+fenomena\s+alam\b", re.I)),
+    # --- English Textbook & Methodology Boilerplate Clichés ---
+    ("EN Turnitin boilerplate ('Cronbach's alpha is a measure of internal consistency')", re.compile(r"\bcronbach['’]?s\s+alpha\s+is\s+a\s+measure\s+of\s+internal\s+consistency,\s+that\s+is,\s+how\s+closely\s+related\b", re.I)),
+    ("EN Turnitin boilerplate ('Likert scale is a psychometric scale commonly involved')", re.compile(r"\blikert\s+scale\s+is\s+a\s+psychometric\s+scale\s+commonly\s+involved\s+in\s+research\b", re.I)),
+    ("EN Turnitin boilerplate ('Purposive sampling is a non-probability sampling technique')", re.compile(r"\bpurposive\s+sampling\s+is\s+a\s+non-?probability\s+sampling\s+(?:technique|method)\s+in\s+which\s+researchers\s+rely\b", re.I)),
+    ("EN Turnitin boilerplate ('Thematic analysis is a method for identifying, analyzing, and reporting patterns')", re.compile(r"\bthematic\s+analysis\s+is\s+a\s+method\s+for\s+identifying,\s+analy[sz]ing,?\s+and\s+reporting\s+patterns\b", re.I)),
+    ("EN Turnitin boilerplate ('Mixed methods research combines elements of quantitative and qualitative')", re.compile(r"\bmixed\s+methods\s+research\s+combines\s+elements\s+of\s+(?:quantitative\s+and\s+qualitative|qualitative\s+and\s+quantitative)\b", re.I)),
+    ("EN Turnitin boilerplate ('Convenience sampling is a type of non-probability sampling')", re.compile(r"\bconvenience\s+sampling\s+is\s+a\s+(?:type|kind)\s+of\s+non-?probability\s+sampling\s+(?:method|technique)\b", re.I)),
+    ("EN Turnitin boilerplate ('Snowball sampling is a recruitment technique in which research participants')", re.compile(r"\bsnowball\s+sampling\s+is\s+a\s+(?:recruitment|non-?probability)\s+technique\s+in\s+which\b", re.I)),
+    ("EN Turnitin boilerplate ('Validity refers to how accurately a method measures what it is intended')", re.compile(r"\bvalidity\s+refers\s+to\s+how\s+accurately\s+a\s+method\s+measures\s+what\s+it\s+is\s+intended\s+to\s+measure\b", re.I)),
+    ("EN Turnitin boilerplate ('Reliability refers to how consistently a method measures something')", re.compile(r"\breliability\s+refers\s+to\s+how\s+consistently\s+a\s+method\s+measures\s+something\b", re.I)),
+    ("EN Turnitin boilerplate ('ANOVA is a statistical formula used to compare variances across the means')", re.compile(r"\banova\s+is\s+a\s+statistical\s+(?:formula|test|method)\s+used\s+to\s+compare\s+variances\s+across\s+the\s+means\b", re.I)),
 ]
 
 
@@ -108,17 +160,196 @@ def _extract_plain_text(path: Path) -> str:
         return ""
 
 
+def _safe_https_json(url: str, timeout: int = 8) -> dict[str, Any] | None:
+    """Fetch JSON strictly from allowlisted scholarly/encyclopedia HTTPS hosts."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in PRE_TURNITIN_ALLOWED_HOSTS:
+        raise ValueError(f"Blocked non-allowlisted host: {parsed.hostname}")
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "writie-pre-turnitin/4.0 (mailto:research@writie.local)", "Accept": "application/json"},
+    )
+    ctx = ssl.create_default_context()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return None
+
+
+def _reconstruct_openalex_abstract(inv_idx: dict[str, list[int]] | None) -> str:
+    if not isinstance(inv_idx, dict) or not inv_idx:
+        return ""
+    pos_map: dict[int, str] = {}
+    for word, positions in inv_idx.items():
+        for p in positions:
+            pos_map[p] = word
+    return " ".join(pos_map[i] for i in sorted(pos_map))
+
+
+def _find_ngram_overlaps(sent_tokens: list[str], ref_tokens: list[str], ngram_size: int = 6) -> list[str]:
+    if len(sent_tokens) < ngram_size or len(ref_tokens) < ngram_size:
+        return []
+    ref_set = {tuple(ref_tokens[i : i + ngram_size]) for i in range(len(ref_tokens) - ngram_size + 1)}
+    hits: list[str] = []
+    for i in range(len(sent_tokens) - ngram_size + 1):
+        ng = tuple(sent_tokens[i : i + ngram_size])
+        if ng in ref_set:
+            hits.append(" ".join(ng))
+    return list(dict.fromkeys(hits))
+
+
+def _run_free_web_similarity_check(
+    paragraphs: list[str],
+    max_samples: int = 8,
+    ngram_size: int = 6,
+) -> tuple[list[str], list[str], dict[str, Any]]:
+    """Free Pre-Turnitin online check: samples substantive sentences against OpenAlex abstracts & Wikipedia."""
+    candidates: list[tuple[int, str]] = []
+    ref_heading_re = re.compile(r"^(?:#{1,4}\s*)?(?:daftar\s+pustaka|references|bibliography)\b", re.I)
+    for p_idx, para in enumerate(paragraphs, start=1):
+        if ref_heading_re.match(para.strip()):
+            break
+        for sent in re.split(r"(?<=[.!?])\s+", para.strip()):
+            clean_sent = sent.strip()
+            if len(clean_sent.split()) >= 14 and not clean_sent.startswith(("#", "|", "Tabel ", "Table ", "Gambar ", "Figure ")):
+                candidates.append((p_idx, clean_sent))
+
+    if not candidates:
+        return [], [], {"web_check_status": "no_eligible_sentences", "web_sampled_sentences": 0, "estimated_web_similarity_pct": 0.0, "web_flagged_sentences": []}
+
+    # Evenly sample across the manuscript
+    if len(candidates) <= max_samples:
+        sampled = candidates
+    else:
+        step = len(candidates) / max_samples
+        sampled = [candidates[int(i * step)] for i in range(max_samples)]
+
+    # Auto-detect Indonesian vs English for Wikipedia endpoint
+    all_sample_tokens = _normalize_tokens(" ".join(s for _, s in sampled))
+    id_score = sum(1 for t in all_sample_tokens if t in ID_STOPWORDS)
+    en_score = sum(1 for t in all_sample_tokens if t in EN_STOPWORDS)
+    wiki_host = "id.wikipedia.org" if id_score >= en_score else "en.wikipedia.org"
+
+    flagged: list[dict[str, Any]] = []
+    api_successes = 0
+
+    for p_idx, sent in sampled:
+        s_tokens = _normalize_tokens(sent)
+        salient = [t for t in s_tokens if len(t) >= 4 and t not in ID_STOPWORDS and t not in EN_STOPWORDS][:9]
+        if len(salient) < 4:
+            continue
+        query = " ".join(salient)
+
+        # 1. Check OpenAlex scholarly titles + abstracts
+        oa_url = (
+            "https://api.openalex.org/works?"
+            + urllib.parse.urlencode({
+                "search": query,
+                "per-page": "3",
+                "select": "title,doi,publication_year,abstract_inverted_index",
+            })
+        )
+        oa_data = _safe_https_json(oa_url)
+        matched_this_sentence = False
+        if isinstance(oa_data, dict) and "results" in oa_data:
+            api_successes += 1
+            for work in oa_data.get("results", []):
+                title = str(work.get("title") or "")
+                abstract = _reconstruct_openalex_abstract(work.get("abstract_inverted_index"))
+                ref_tokens = _normalize_tokens(f"{title} {abstract}")
+                hits = _find_ngram_overlaps(s_tokens, ref_tokens, ngram_size=ngram_size)
+                if hits:
+                    flagged.append({
+                        "paragraph": p_idx,
+                        "sentence_preview": sent[:110] + ("..." if len(sent) > 110 else ""),
+                        "source_type": "OpenAlex",
+                        "source_title": title[:90],
+                        "source_ref": work.get("doi") or str(work.get("publication_year") or ""),
+                        "matched_ngrams": hits[:3],
+                    })
+                    matched_this_sentence = True
+                    break
+
+        if matched_this_sentence:
+            continue
+
+        # 2. Check Wikipedia (ID or EN)
+        wiki_url = (
+            f"https://{wiki_host}/w/api.php?"
+            + urllib.parse.urlencode({
+                "action": "query",
+                "list": "search",
+                "srsearch": query,
+                "srlimit": "2",
+                "format": "json",
+            })
+        )
+        wiki_data = _safe_https_json(wiki_url)
+        if isinstance(wiki_data, dict) and "query" in wiki_data:
+            api_successes += 1
+            for item in wiki_data.get("query", {}).get("search", []):
+                raw_snip = html.unescape(re.sub(r"<[^>]+>", " ", str(item.get("snippet") or "")))
+                ref_tokens = _normalize_tokens(f"{item.get('title', '')} {raw_snip}")
+                hits = _find_ngram_overlaps(s_tokens, ref_tokens, ngram_size=ngram_size)
+                if hits:
+                    flagged.append({
+                        "paragraph": p_idx,
+                        "sentence_preview": sent[:110] + ("..." if len(sent) > 110 else ""),
+                        "source_type": wiki_host,
+                        "source_title": str(item.get("title") or ""),
+                        "source_ref": f"https://{wiki_host}/wiki/{urllib.parse.quote(str(item.get('title') or '').replace(' ', '_'))}",
+                        "matched_ngrams": hits[:3],
+                    })
+                    break
+
+    fails: list[str] = []
+    warnings: list[str] = []
+    if api_successes == 0:
+        warnings.append(
+            "Pre-Turnitin --web-check could not reach OpenAlex/Wikipedia (offline or network restricted). "
+            "Local boilerplate, quote-share, self-overlap, and --check-sources gates still ran."
+        )
+        return fails, warnings, {
+            "web_check_status": "offline_or_blocked",
+            "web_sampled_sentences": len(sampled),
+            "estimated_web_similarity_pct": None,
+            "web_flagged_sentences": [],
+        }
+
+    est_pct = round((len(flagged) / max(len(sampled), 1)) * 100.0, 1)
+    if flagged:
+        details = "; ".join(
+            f"P{f['paragraph']} vs {f['source_type']} ('{f['matched_ngrams'][0]}')"
+            for f in flagged[:4]
+        )
+        fails.append(
+            f"PRE-TURNITIN WEB OVERLAP ({len(flagged)}/{len(sampled)} sampled sentences, est. {est_pct}%): {details}. "
+            "Enter Auto-Rewrite Loop: rewrite flagged sentences structurally using multi-source synthesis and re-run!"
+        )
+
+    return fails, warnings, {
+        "web_check_status": "completed",
+        "web_wiki_endpoint": wiki_host,
+        "web_sampled_sentences": len(sampled),
+        "estimated_web_similarity_pct": est_pct,
+        "web_flagged_sentences": flagged,
+    }
+
+
 def audit_strict_originality(
     paragraphs: list[str],
     sources_path: Path | None = None,
     ngram_size: int = 6,
+    web_check: bool = False,
+    web_sample: int = 8,
 ) -> tuple[list[str], list[str], dict[str, Any]]:
-    """Checks Turnitin boilerplate clichés, direct-quote share, internal self-overlap, and 6-gram source overlap."""
+    """Checks 42 Turnitin boilerplate clichés, quote-share, internal self-overlap, local 6-gram sources, and optional free OpenAlex/Wikipedia web check."""
     fails: list[str] = []
     warnings: list[str] = []
     full_text = "\n".join(paragraphs)
 
-    # 1. Textbook methodology boilerplate detector
+    # 1. Textbook methodology boilerplate detector (42 ID + EN patterns)
     bp_hits: list[str] = []
     for p_idx, para in enumerate(paragraphs, start=1):
         for label, pat in TURNITIN_BOILERPLATE_PATTERNS:
@@ -189,12 +420,35 @@ def audit_strict_originality(
                 "Rewrite matched spans using original structural synthesis with proper attribution."
             )
 
-    return fails, warnings, {
+    # 5. Optional Free Pre-Turnitin Web Check (OpenAlex + Wikipedia)
+    web_stats: dict[str, Any] = {}
+    if web_check:
+        w_fails, w_warns, web_stats = _run_free_web_similarity_check(
+            paragraphs, max_samples=max(1, min(web_sample, 20)), ngram_size=ngram_size
+        )
+        fails.extend(w_fails)
+        warnings.extend(w_warns)
+
+    # Compute overall Pre-Turnitin risk band
+    web_pct = web_stats.get("estimated_web_similarity_pct") or 0.0
+    if fails or web_pct > 20.0:
+        risk_band = "HIGH (>20% or blocking overlap — AUTO-REWRITE REQUIRED)"
+    elif web_pct > 12.0 or quote_pct > 5.0 or len(dup_sentences) > 1:
+        risk_band = "MODERATE (12-20% — polish recommended)"
+    elif web_pct > 5.0 or len(dup_sentences) == 1:
+        risk_band = "LOW (5-12% — safe for most venues)"
+    else:
+        risk_band = "VERY LOW (<5% — publication-ready)"
+
+    out_stats: dict[str, Any] = {
         "boilerplate_hits": len(bp_hits),
         "direct_quote_pct": quote_pct,
         "internal_duplicate_sentences": len(dup_sentences),
         "source_overlap_files": len(source_overlaps),
+        "pre_turnitin_risk_band": risk_band,
     }
+    out_stats.update(web_stats)
+    return fails, warnings, out_stats
 
 
 def _force_rpr_monochrome_and_font(r_pr: ET.Element, target_font: str) -> int:
@@ -623,8 +877,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None, help="Output path for --fix-docx (default: <stem>_clean.docx)")
     parser.add_argument("--open-tables", action="store_true", help="With --fix-docx, convert all tables to monochrome Tabel Terbuka")
     parser.add_argument("--allow-color", action="store_true", help="Waive strict #000000 text check if target journal explicitly requires color")
-    parser.add_argument("--strict-originality", action="store_true", help="Enable publication-tier Turnitin boilerplate, quote-share, and self-overlap checks (for theses, journals, grants, ISBN books)")
+    parser.add_argument("--strict-originality", action="store_true", help="Enable publication-tier 42-pattern Turnitin boilerplate, quote-share, and self-overlap checks (for theses, journals, grants, ISBN books)")
     parser.add_argument("--check-sources", type=Path, default=None, help="With --strict-originality, scan for 6-gram overlap against a reference source file or directory (e.g., prior thesis)")
+    parser.add_argument("--web-check", action="store_true", help="Free Pre-Turnitin online check: sample sentences against OpenAlex scholarly abstracts and Wikipedia (zero API key)")
+    parser.add_argument("--web-sample", type=int, default=8, help="Number of substantive sentences to sample for --web-check (default: 8, max: 20)")
     parser.add_argument("--bib", type=Path, default=None, help="Require verified references.bib file")
     parser.add_argument("--min-words", type=int, default=0, help="Enforce minimum word count threshold")
     parser.add_argument("--json", action="store_true")
@@ -675,8 +931,13 @@ def main() -> int:
     )
     all_fails.extend(p_fails)
 
-    if args.strict_originality or args.check_sources is not None:
-        o_fails, o_warns, o_stats = audit_strict_originality(paragraphs, sources_path=args.check_sources)
+    if args.strict_originality or args.check_sources is not None or args.web_check:
+        o_fails, o_warns, o_stats = audit_strict_originality(
+            paragraphs,
+            sources_path=args.check_sources,
+            web_check=args.web_check,
+            web_sample=args.web_sample,
+        )
         all_fails.extend(o_fails)
         warnings.extend(o_warns)
         stats.update(o_stats)
@@ -706,6 +967,14 @@ def main() -> int:
             f"- **Words:** `{stats['words']}` | **Paragraphs:** `{stats['paragraphs']}` | "
             f"**Citations:** `{stats['citation_cues_found']}` | **Bullets:** `{stats['bullet_paragraphs']}`"
         )
+        if "pre_turnitin_risk_band" in stats:
+            web_info = ""
+            if stats.get("web_check_status") == "completed":
+                web_info = f" | **Web Overlap:** `{stats['estimated_web_similarity_pct']}%` ({len(stats.get('web_flagged_sentences', []))}/{stats['web_sampled_sentences']} sampled)"
+            print(
+                f"- **Pre-Turnitin Risk:** `{stats['pre_turnitin_risk_band']}` | "
+                f"**Boilerplate Hits:** `{stats['boilerplate_hits']}` | **Direct Quotes:** `{stats['direct_quote_pct']}%`{web_info}"
+            )
         if all_fails:
             print("\n## BLOCKING FAILURES (Must Fix Before Delivery!)")
             for idx, f in enumerate(all_fails, 1):
