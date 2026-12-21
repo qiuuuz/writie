@@ -5,22 +5,12 @@
   <br/>
 
   <p>
-    <a href="https://writie-tools.vercel.app">
-      <img src="./docs/assets/badge-live-web.svg" alt="Interactive 3D Showcase — writie" height="46">
-    </a>
-    &nbsp;
-    <a href="./INSTALL.md">
-      <img src="./docs/assets/badge-spec.svg" alt="Cross-Agent · 0 Paid API Keys" height="46">
-    </a>
+    <a href="https://writie-tools.vercel.app"><img src="./docs/assets/badge-live-web.svg" alt="Interactive 3D Showcase — writie" height="46"></a>&nbsp;&nbsp;<a href="./INSTALL.md"><img src="./docs/assets/badge-spec.svg" alt="14 Skills · Auto-Chat · 0 Paid APIs" height="46"></a>
   </p>
 
   <p>
-    <a href="https://github.com/qiuuuz/writie/actions/workflows/ci.yml">
-      <img src="https://github.com/qiuuuz/writie/actions/workflows/ci.yml/badge.svg" alt="writie CI">
-    </a>
-    <a href="./LICENSE">
-      <img src="https://img.shields.io/badge/License-MIT-black.svg" alt="License: MIT">
-    </a>
+    <a href="https://github.com/qiuuuz/writie/actions/workflows/ci.yml"><img src="https://github.com/qiuuuz/writie/actions/workflows/ci.yml/badge.svg" alt="writie CI"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-black.svg" alt="License: MIT"></a>
     <img src="https://img.shields.io/badge/Skills-14_Specialists-black.svg" alt="14 Specialist Skills">
     <img src="https://img.shields.io/badge/MCP-Mendeley_+_Zotero_JSON-black.svg" alt="Mendeley + Zotero JSON MCP">
     <img src="https://img.shields.io/badge/Paid_API_Keys-0-black.svg" alt="Zero Paid API Keys">
