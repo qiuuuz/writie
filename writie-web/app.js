@@ -21,15 +21,22 @@ const CLI_SAMPLES = {
 - Boilerplate Hits    : 0 / 42 ID+EN patterns | Direct Quotes: 2.1% (<= 5%)
 - OpenAlex + Wiki     : 0 / 8 sampled sentences overlapped (0.0% web overlap)`,
 
-  mendeley: `$ node mcp/mendeley-json-mcp.mjs   # Registered via mcp_config.json (Zero API Key)
+  mendeley: `$ node mcp/mendeley-json-mcp.mjs   # Mendeley & Zotero CSL-JSON / Better BibTeX (Zero API Key)
 
-[MCP] Server ready: writie-mendeley-json v1.0.0 (5 tools)
--> mendeley_search({ query: "AlphaFold", library_path: "references/mendeley.json" })
+[MCP] Server ready: writie-mendeley-json v1.1.0 (5 tools)
+-> mendeley_search({ query: "AlphaFold", library_path: "references/zotero-library.json" })
    Matched 1 verified item: Jumper et al. (2021), Nature, DOI: 10.1038/s41586-021-03819-2
 -> mendeley_recency_audit({ years: 10 })
    primary_journal_pct: 100% | within_last_10_years_pct: 100% (SINTA/OJS READY)`,
 
-  scholar: `$ python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
+  scholar: `$ python skills/literature-intelligence/scripts/scholar_cli.py journal-check "2041-1723"
+
+# Journal Credibility & Anti-Predator Check: 2041-1723
+- Verdict : VERIFIED IN DOAJ & OPENALEX
+- Journal : Nature Communications | Publisher: Nature Portfolio (GB) | APC: 6150 EUR
+- Metrics : Works: 95,245 | h-index: 794 | 2yr-IF-proxy: 20.91
+
+$ python skills/literature-intelligence/scripts/scholar_cli.py verify-doi 10.1038/s41586-021-03819-2
 
 - [VERIFIED] 10.1038/s41586-021-03819-2
   Title   : Highly accurate protein structure prediction with AlphaFold (2021)

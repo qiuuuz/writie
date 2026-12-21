@@ -31,7 +31,7 @@
     &nbsp;·&nbsp;
     <a href="#quick-install"><strong>Quick Install</strong></a>
     &nbsp;·&nbsp;
-    <a href="#the-13-specialist-skills-writie-v40"><strong>13 Specialist Skills (v4.0)</strong></a>
+    <a href="#the-14-specialist-skills-writie-v41"><strong>14 Specialist Skills (v4.1)</strong></a>
     &nbsp;·&nbsp;
     <a href="#bahasa-indonesia"><strong>Bahasa Indonesia</strong></a>
     &nbsp;·&nbsp;
@@ -42,9 +42,9 @@
 
 ---
 
-## Why `writie`? (Standard AI vs. `writie v4.0`)
+## Why `writie`? (Standard AI vs. `writie v4.1`)
 
-| Academic Dimension | Standard AI Prompting | **`writie v4.0` Research Lab** |
+| Academic Dimension | Standard AI Prompting | **`writie v4.1` Research Lab** |
 | :--- | :--- | :--- |
 | **Citations & DOIs** | Frequently hallucinates fake papers & DOIs | **100% real verified DOIs** via OpenAlex, Crossref (+ Retraction Watch), PubMed, arXiv, & **Mendeley JSON MCP** |
 | **Empirical Data** | Invents fake survey respondents & statistics | **Real-Data-First Gate** — stops & asks for real user data or pulls official **World Bank / BPS** time-series |
@@ -137,12 +137,12 @@ curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | b
 
 ---
 
-## The 13 Specialist Skills (writie v4.0)
+## The 14 Specialist Skills (writie v4.1)
 
 | # | Skill ID | Focus & Academic Scope | Bundled Zero-Dep CLI |
 | :-: | :--- | :--- | :--- |
-| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator, Env Doctor & Unified Scorecard** — detects local compilers, enforces Real-Data-First gate, routes all 13 workflows, & runs 0–100 editorial desk check | `env_doctor.py`, `writie_check.py` |
-| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations, World Bank Data, RIS Bridge & PRISMA SLR** — OpenAlex (ID/DOAJ), Crossref (+ Retraction Watch), PubMed, arXiv, World Bank WDI, Mendeley/Zotero `.ris` -> `.bib`, & 80% 10-year recency check | `scholar_cli.py` |
+| **01** | [`karya-ilmiah-router`](./skills/karya-ilmiah-router/SKILL.md) | **Orchestrator, Env Doctor & Unified Scorecard** — detects local compilers, enforces Real-Data-First gate, routes all 14 workflows, & runs 0–100 editorial desk check | `env_doctor.py`, `writie_check.py` |
+| **02** | [`literature-intelligence`](./skills/literature-intelligence/SKILL.md) | **Real Citations, Anti-Predator DOAJ, World Bank & PRISMA SLR** — OpenAlex (ID/DOAJ), Crossref (+ Retraction Watch), `journal-check`, PubMed, arXiv, World Bank WDI, Mendeley/Zotero `.ris` -> `.bib`, & recency check | `scholar_cli.py` |
 | **03** | [`profesor-research-mentor`](./skills/profesor-research-mentor/SKILL.md) | **PI Mentor, Figures & Q1/Defense Reviewer** — sharpens research gaps & KKNI 6/8/9 novelty, designs rigorous methods, enforces `600 DPI` Okabe-Ito plots, & recomputes $p$-values ($t, F, r, \chi^2, Z$) | `stat_and_consistency_check.py`, `academic_sloplint.py` |
 | **04** | [`skripsi-tesis-disertasi`](./skills/skripsi-tesis-disertasi/SKILL.md) | **Undergraduate Skripsi (S1), Master's Tesis (S2), & Doctoral Disertasi (S3)** — Proposals through Final Defense across Word OOXML, Quarto, LaTeX, & Typst (incl. Law & Islamic Studies modules) | `academic_sloplint.py`, `audit_docx.py` |
 | **05** | [`jurnal-prosiding-publikasi`](./skills/jurnal-prosiding-publikasi/SKILL.md) | **SINTA 1–6 / OJS, Scopus Q1–Q4 Journals & IEEE/ACM/Springer Proceedings** — manuscripts, thesis-to-paper conversion (6-gram overlap guard), Cover Letters, Highlights, CRediT, & R&R Matrices | `academic_sloplint.py`, `audit_docx.py` |
