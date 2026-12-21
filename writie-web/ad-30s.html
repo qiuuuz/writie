@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>writie v4.0 — 30s Portrait 3D Commercial Studio (1080×1920)</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-writie.svg">
+  <style>
+    @font-face {
+      font-family: "WritieHelvetica";
+      src: url("./assets/fonts/Helvetica-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "WritieHelvetica";
+      src: url("./assets/fonts/Helvetica-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0b0c;
+      color: #f5f5f5;
+      font-family: "WritieHelvetica", "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    .stage-wrap {
+      position: relative;
+      height: min(82vh, 860px);
+      aspect-ratio: 9 / 16;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      background: #0a0a0a;
+    }
+    #ad-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(16px);
+    }
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
+    button.primary { background: #fff; color: #0a0a0a; border-color: #fff; }
+    button.primary:hover { background: #e8e8e8; }
+    button.recording { background: #dc2626; color: #fff; border-color: #ef4444; }
+    .time-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      color: #d4d4d8;
+      min-width: 86px;
+      text-align: center;
+    }
+    input[type="range"] {
+      width: 160px;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+    .status-note {
+      font-size: 12px;
+      color: #a1a1aa;
+      text-align: center;
+      max-width: 520px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="stage-wrap">
+    <canvas id="ad-canvas" width="1080" height="1920"></canvas>
+  </div>
+
+  <div class="controls">
+    <button id="btn-play" type="button">Pause</button>
+    <button id="btn-restart" type="button">Restart</button>
+    <input id="scrubber" type="range" min="0" max="30" step="0.05" value="0" aria-label="Timeline">
+    <span class="time-readout" id="time-readout">00.0s / 30.0s</span>
+    <button id="btn-export" class="primary" type="button">Export 30s Video (1080×1920)</button>
+  </div>
+  <p class="status-note" id="status-note">Memuat model 3D (ancient-book.glb &amp; retro-library.glb)...</p>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    const W = 1080;
+    const H = 1920;
+    const DURATION = 30.0;
+
+    const canvas = document.getElementById("ad-canvas");
+    const ctx = canvas.getContext("2d");
+    const btnPlay = document.getElementById("btn-play");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnExport = document.getElementById("btn-export");
+    const scrubber = document.getElementById("scrubber");
+    const timeReadout = document.getElementById("time-readout");
+    const statusNote = document.getElementById("status-note");
+
+    // --- Three.js Offscreen 1080x1920 Portrait Renderer ---
+    const glCanvas = document.createElement("canvas");
+    glCanvas.width = W;
+    glCanvas.height = H;
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const bgColorDark = new THREE.Color(0x0b0b0d);
+    const bgColorLight = new THREE.Color(0xf5f5f3);
+    scene.background = bgColorDark.clone();
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const camera = new THREE.PerspectiveCamera(42, W / H, 0.05, 100);
+    camera.position.set(0, 1.4, 4.6);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(4, 7, 5);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xeef2ff, 0.9);
+    fillLight.position.set(-5, 3, -3);
+    scene.add(fillLight);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+    const libGroup = new THREE.Group();
+    const bookGroup = new THREE.Group();
+    scene.add(libGroup);
+    scene.add(bookGroup);
+
+    const logoImg = new Image();
+    logoImg.src = "./assets/logo-writie.png";
+
+    let deskAnchor = new THREE.Vector3(0.0, 0.72, 0.0);
+    let modelsReady = false;
+
+    const loader = new GLTFLoader();
+    function loadGLB(url) {
+      return new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+    }
+
+    async function initModels() {
+      try {
+        await document.fonts.ready;
+        const [libGltf, bookGltf] = await Promise.all([
+          loadGLB("./assets/models/retro-library.glb"),
+          loadGLB("./assets/models/ancient-book.glb"),
+        ]);
+
+        // Normalize library
+        const lib = libGltf.scene;
+        const libBox = new THREE.Box3().setFromObject(lib);
+        const libSize = libBox.getSize(new THREE.Vector3());
+        const libCenter = libBox.getCenter(new THREE.Vector3());
+        const libScale = 4.2 / Math.max(libSize.x, libSize.y, libSize.z);
+        lib.scale.setScalar(libScale);
+        lib.position.set(-libCenter.x * libScale, -libBox.min.y * libScale, -libCenter.z * libScale);
+        libGroup.add(lib);
+
+        // Find desk surface if available
+        lib.updateMatrixWorld(true);
+        let tableMesh = null;
+        lib.traverse((o) => {
+          if (o.isMesh && /table|desk/i.test(o.name) && !tableMesh) tableMesh = o;
+        });
+        if (tableMesh) {
+          const tb = new THREE.Box3().setFromObject(tableMesh);
+          const tc = tb.getCenter(new THREE.Vector3());
+          deskAnchor.set(tc.x, tb.max.y + 0.05, tc.z);
+        }
+
+        // Normalize ancient book
+        const book = bookGltf.scene;
+        const bBox = new THREE.Box3().setFromObject(book);
+        const bSize = bBox.getSize(new THREE.Vector3());
+        const bCenter = bBox.getCenter(new THREE.Vector3());
+        const bScale = 1.05 / Math.max(bSize.x, bSize.y, bSize.z);
+        book.scale.setScalar(bScale);
+        book.position.set(-bCenter.x * bScale, -bCenter.y * bScale, -bCenter.z * bScale);
+        bookGroup.add(book);
+
+        modelsReady = true;
+        statusNote.textContent = "Siap! Klik 'Export 30s Video (1080×1920)' untuk mengunduh iklan 9:16 siap upload ke Reels/TikTok/Shorts.";
+      } catch (err) {
+        statusNote.textContent = "Gagal memuat model 3D — jalankan via `node writie-web/server.mjs` atau buka lewat https://writie-tools.vercel.app/ad-30s.html";
+        console.error(err);
+      }
+    }
+
+    // --- Smooth easing & interpolation helpers ---
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+    const easeInOutCubic = (x) => {
+      const t = clamp01(x);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    function update3DScene(t) {
+      // Theme transition: dark obsidian (0..5.2s) -> pure Swiss white paper (5.2..30s)
+      const themeBlend = easeInOutCubic((t - 4.8) / 0.8);
+      scene.background.copy(bgColorDark).lerp(bgColorLight, themeBlend);
+
+      // Library reveal (scales in cleanly on Scene 2)
+      const libReveal = easeOutCubic((t - 5.0) / 1.1);
+      libGroup.visible = libReveal > 0.01;
+      libGroup.scale.setScalar(lerp(0.86, 1.0, libReveal));
+
+      const camTarget = new THREE.Vector3();
+
+      if (t < 5.5) {
+        // SCENE 01: Dramatic floating codex hero close-up
+        const p = t / 5.5;
+        bookGroup.visible = true;
+        bookGroup.scale.setScalar(1.38);
+        bookGroup.position.set(0, 1.28 + Math.sin(t * 2.2) * 0.05, 0);
+        bookGroup.rotation.set(0.55 + Math.sin(p * Math.PI) * 0.14, -0.4 + p * 1.15, -0.1);
+        camera.position.set(lerp(0.15, -0.25, p), 1.48, lerp(2.95, 2.35, p));
+        camTarget.set(0, 1.26, 0);
+      } else if (t < 11.5) {
+        // SCENE 02: Codex glides smoothly onto the 3D library desk
+        const p = easeInOutCubic((t - 5.5) / 3.2);
+        const p2 = (t - 5.5) / 6.0;
+        bookGroup.visible = true;
+        bookGroup.scale.setScalar(lerp(1.25, 0.52, p));
+        bookGroup.position.set(
+          lerp(0, deskAnchor.x, p),
+          lerp(1.45, deskAnchor.y + 0.06, p),
+          lerp(0.6, deskAnchor.z, p)
+        );
+        bookGroup.rotation.set(lerp(0.52, 0.08, p), lerp(0.75, 0.25, p), lerp(-0.1, 0, p));
+        camera.position.set(lerp(-0.2, 1.35, p2), lerp(1.55, 1.85, p2), lerp(2.55, 3.25, p2));
+        camTarget.set(lerp(0, deskAnchor.x, p), lerp(1.2, deskAnchor.y + 0.2, p), lerp(0, deskAnchor.z, p));
+      } else if (t < 17.5) {
+        // SCENE 03: Sweeping orbit across library bookshelves (Literature & Mendeley MCP)
+        const p = (t - 11.5) / 6.0;
+        bookGroup.scale.setScalar(0.52);
+        bookGroup.position.set(deskAnchor.x, deskAnchor.y + 0.06, deskAnchor.z);
+        bookGroup.rotation.set(0.08, 0.25, 0);
+        const angle = lerp(0.45, -0.75, easeInOutCubic(p));
+        const r = 3.15;
+        camera.position.set(Math.sin(angle) * r, lerp(1.95, 1.55, p), Math.cos(angle) * r);
+        camTarget.set(0, 1.15, -0.25);
+      } else if (t < 23.5) {
+        // SCENE 04: Low-angle desk & workstation orbit (Free Pre-Turnitin Shield)
+        const p = (t - 17.5) / 6.0;
+        const angle = lerp(-0.75, 0.85, easeInOutCubic(p));
+        const r = lerp(2.9, 2.55, p);
+        camera.position.set(Math.sin(angle) * r, lerp(1.42, 1.78, p), Math.cos(angle) * r);
+        camTarget.set(deskAnchor.x, deskAnchor.y + 0.25, deskAnchor.z);
+      } else {
+        // SCENE 05: Elevated wide hero finale panorama
+        const p = (t - 23.5) / 6.5;
+        const angle = lerp(0.85, 0.12, easeOutCubic(p));
+        const r = lerp(3.4, 4.35, easeOutCubic(p));
+        camera.position.set(Math.sin(angle) * r, lerp(1.85, 2.45, easeOutCubic(p)), Math.cos(angle) * r);
+        camTarget.set(0, 0.95, 0);
+      }
+
+      camera.lookAt(camTarget);
+      renderer.render(scene, camera);
+    }
+
+    // --- Crisp 2D Swiss Helvetica Motion-Graphics Overlay ---
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawPill(text, cx, cy, bg, fg, border = null, fontSize = 30) {
+      ctx.font = `700 ${fontSize}px WritieHelvetica, Helvetica, Arial, sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 56;
+      const ph = fontSize + 34;
+      roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      if (border) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 2);
+    }
+
+    function drawGlassCard(x, y, w, h, dark = false) {
+      roundRect(x, y, w, h, 36);
+      ctx.fillStyle = dark ? "rgba(12, 12, 14, 0.78)" : "rgba(255, 255, 255, 0.86)";
+      ctx.fill();
+      ctx.strokeStyle = dark ? "rgba(255, 255, 255, 0.16)" : "rgba(10, 10, 10, 0.12)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    function drawOverlay(t) {
+      ctx.drawImage(glCanvas, 0, 0, W, H);
+
+      const isDark = t < 5.2;
+      // Top & bottom subtle gradient for crisp legibility
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 560);
+      topGrad.addColorStop(0, isDark ? "rgba(11,11,13,0.88)" : "rgba(245,245,243,0.92)");
+      topGrad.addColorStop(1, "rgba(245,245,243,0)");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, W, 560);
+
+      const botGrad = ctx.createLinearGradient(0, H - 680, 0, H);
+      botGrad.addColorStop(0, "rgba(245,245,243,0)");
+      botGrad.addColorStop(1, isDark ? "rgba(11,11,13,0.94)" : "rgba(245,245,243,0.96)");
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, H - 680, W, 680);
+
+      // Top brand bar
+      ctx.save();
+      ctx.fillStyle = isDark ? "#ffffff" : "#0a0a0a";
+      ctx.font = "700 34px WritieHelvetica, Helvetica, Arial, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      if (logoImg.complete && logoImg.naturalWidth > 0) {
+        if (isDark) ctx.filter = "invert(1)";
+        ctx.drawImage(logoImg, 72, 74, 54, 54);
+        ctx.filter = "none";
+      }
+      ctx.fillText("writie", 142, 102);
+
+      ctx.textAlign = "right";
+      ctx.font = "700 24px WritieHelvetica, Helvetica, Arial, sans-serif";
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.65)" : "rgba(10,10,10,0.58)";
+      ctx.fillText("v4.0 · OPEN-SOURCE", W - 72, 102);
+      ctx.restore();
+
+      // Scene-by-scene Swiss kinetic typography
+      if (t < 5.5) {
+        const a = easeOutCubic(t / 0.65) * (1 - clamp01((t - 4.9) / 0.5));
+        ctx.save();
+        ctx.globalAlpha = a;
+        const dy = lerp(36, 0, easeOutCubic(t / 0.65));
+        drawPill("MASALAH KLASIK AI AKADEMIK", W / 2, 260 + dy, "rgba(255,255,255,0.1)", "#f4f4f5", "rgba(255,255,255,0.2)", 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.font = "700 76px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("Capek AI bikin skripsi", W / 2, 375 + dy);
+        ctx.fillText("teks biru & ngarang sitasi?", W / 2, 468 + dy);
+
+        drawGlassCard(84, 1450 - dy * 0.5, W - 168, 250, true);
+        ctx.fillStyle = "#f87171";
+        ctx.font = "700 32px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("✗  Heading Biru Calibri   ·   ✗  DOI Palsu", W / 2, 1545 - dy * 0.5);
+        ctx.fillStyle = "#e4e4e7";
+        ctx.font = "400 30px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("✗  Data fiktif & Turnitin merah 48%", W / 2, 1615 - dy * 0.5);
+        ctx.restore();
+      } else if (t < 11.5) {
+        const lt = t - 5.5;
+        const a = easeOutCubic(lt / 0.55) * (1 - clamp01((lt - 5.4) / 0.5));
+        const dy = lerp(40, 0, easeOutCubic(lt / 0.55));
+        ctx.save();
+        ctx.globalAlpha = a;
+        drawPill("PERKENALKAN", W / 2, 250 + dy, "#0a0a0a", "#ffffff", null, 24);
+        ctx.fillStyle = "#0a0a0a";
+        ctx.textAlign = "center";
+        ctx.font = "700 112px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("writie v4.0", W / 2, 370 + dy);
+        ctx.font = "400 40px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillStyle = "#27272a";
+        ctx.fillText("13 Skill Riset AI Sekelas Profesor.", W / 2, 452 + dy);
+
+        drawGlassCard(84, 1430, W - 168, 285, false);
+        ctx.fillStyle = "#0a0a0a";
+        ctx.font = "700 36px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("Dari Etik KEPK hingga Jurnal Q1 & Paten", W / 2, 1515);
+        ctx.font = "400 30px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillStyle = "#3f3f46";
+        ctx.fillText("Skripsi · Tesis · Disertasi · SINTA/Scopus · PKM", W / 2, 1580);
+        ctx.fillText("Word #000000 Times New Roman · Quarto · LaTeX · Typst", W / 2, 1636);
+        ctx.restore();
+      } else if (t < 17.5) {
+        const lt = t - 11.5;
+        const a = easeOutCubic(lt / 0.5) * (1 - clamp01((lt - 5.4) / 0.5));
+        const dy = lerp(34, 0, easeOutCubic(lt / 0.5));
+        ctx.save();
+        ctx.globalAlpha = a;
+        drawPill("01 · ZERO HALLUCINATION", W / 2, 248 + dy, "#0a0a0a", "#ffffff", null, 24);
+        ctx.fillStyle = "#0a0a0a";
+        ctx.textAlign = "center";
+        ctx.font = "700 72px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("100% DOI Nyata +", W / 2, 355 + dy);
+        ctx.fillText("Mendeley JSON MCP", W / 2, 442 + dy);
+
+        drawGlassCard(84, 1390, W - 168, 330, false);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0a0a0a";
+        ctx.font = "700 32px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("✓  Real-Data-First Gate (minta data riil dulu)", 132, 1475);
+        ctx.fillText("✓  OpenAlex, Crossref + Retraction Watch", 132, 1540);
+        ctx.fillText("✓  Data resmi World Bank / BPS & PubMed", 132, 1605);
+        ctx.fillText("✓  Mendeley CSL-JSON MCP (0 API Key)", 132, 1670);
+        ctx.restore();
+      } else if (t < 23.5) {
+        const lt = t - 17.5;
+        const a = easeOutCubic(lt / 0.5) * (1 - clamp01((lt - 5.4) / 0.5));
+        const dy = lerp(34, 0, easeOutCubic(lt / 0.5));
+        ctx.save();
+        ctx.globalAlpha = a;
+        drawPill("02 · PRE-TURNITIN GRATIS", W / 2, 248 + dy, "#0a0a0a", "#ffffff", null, 24);
+        ctx.fillStyle = "#0a0a0a";
+        ctx.textAlign = "center";
+        ctx.font = "700 72px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("Cek Plagiasi Gratis &", W / 2, 355 + dy);
+        ctx.fillText("Auto-Rewrite Loop", W / 2, 442 + dy);
+
+        drawGlassCard(84, 1370, W - 168, 355, true);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#a1a1aa";
+        ctx.font = "700 24px monospace";
+        ctx.fillText("$ academic_sloplint.py draft.docx --strict-originality --web-check", 124, 1438);
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "700 34px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("STATUS: PASS  ·  RISK: VERY LOW (<5%)", 124, 1515);
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = "400 28px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("• 42 Pola Boilerplate ID/EN: 0 hits", 124, 1582);
+        ctx.fillText("• OpenAlex & Wikipedia 6-gram: 0 overlap", 124, 1632);
+        ctx.fillText("• #000000 Pure Black · 4-Slot Times New Roman", 124, 1682);
+        ctx.restore();
+      } else {
+        const lt = t - 23.5;
+        const a = easeOutCubic(lt / 0.6);
+        const dy = lerp(36, 0, a);
+        ctx.save();
+        ctx.globalAlpha = a;
+        if (logoImg.complete && logoImg.naturalWidth > 0) {
+          ctx.drawImage(logoImg, W / 2 - 58, 215 + dy, 116, 116);
+        }
+        ctx.fillStyle = "#0a0a0a";
+        ctx.textAlign = "center";
+        ctx.font = "700 94px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("writie", W / 2, 405 + dy);
+        ctx.font = "400 36px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillStyle = "#3f3f46";
+        ctx.fillText("Gratis · Open-Source · 0 API Key Berbayar", W / 2, 474 + dy);
+
+        drawGlassCard(84, 1385, W - 168, 340, false);
+        ctx.fillStyle = "#0a0a0a";
+        ctx.font = "700 44px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("writie-tools.vercel.app", W / 2, 1472);
+
+        drawPill("npx skills add qiuuuz/writie --all", W / 2, 1565, "#0a0a0a", "#ffffff", null, 30);
+
+        ctx.fillStyle = "#52525b";
+        ctx.font = "700 26px WritieHelvetica, Helvetica, Arial, sans-serif";
+        ctx.fillText("github.com/qiuuuz/writie  ·  Antigravity · Claude · Cursor", W / 2, 1662);
+        ctx.restore();
+      }
+
+      // Bottom 30s sleek progress rail
+      const barW = W - 144;
+      const barY = H - 72;
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.18)" : "rgba(10,10,10,0.12)";
+      roundRect(72, barY, barW, 8, 4);
+      ctx.fill();
+      ctx.fillStyle = isDark ? "#ffffff" : "#0a0a0a";
+      roundRect(72, barY, barW * clamp01(t / DURATION), 8, 4);
+      ctx.fill();
+    }
+
+    // --- Playback & 1-Click 1080x1920 Video Exporter ---
+    let currentTime = 0;
+    let playing = true;
+    let lastTs = performance.now();
+    let recording = false;
+    let recorder = null;
+    let chunks = [];
+
+    function tick(now) {
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+
+      if (modelsReady && playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          if (recording) {
+            currentTime = DURATION;
+            stopRecording();
+          } else {
+            currentTime = 0;
+          }
+        }
+      }
+
+      if (modelsReady) {
+        update3DScene(currentTime);
+        drawOverlay(currentTime);
+      } else {
+        ctx.fillStyle = "#0b0b0d";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 42px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Loading 3D Studio...", W / 2, H / 2);
+      }
+
+      scrubber.value = currentTime.toFixed(2);
+      timeReadout.textContent = `${currentTime.toFixed(1).padStart(4, "0")}s / 30.0s`;
+      requestAnimationFrame(tick);
+    }
+
+    function stopRecording() {
+      recording = false;
+      playing = false;
+      btnPlay.textContent = "Play";
+      btnExport.classList.remove("recording");
+      btnExport.textContent = "Export 30s Video (1080×1920)";
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+    }
+
+    btnPlay.addEventListener("click", () => {
+      if (recording) return;
+      playing = !playing;
+      btnPlay.textContent = playing ? "Pause" : "Play";
+    });
+
+    btnRestart.addEventListener("click", () => {
+      if (recording) return;
+      currentTime = 0;
+      playing = true;
+      btnPlay.textContent = "Pause";
+    });
+
+    scrubber.addEventListener("input", () => {
+      if (recording) return;
+      currentTime = parseFloat(scrubber.value);
+    });
+
+    btnExport.addEventListener("click", () => {
+      if (!modelsReady || recording) return;
+      const mimeTypes = [
+        "video/mp4;codecs=avc1.640033",
+        "video/mp4;codecs=avc1.4D0033",
+        "video/mp4;codecs=avc1",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm",
+      ];
+      const chosen = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const stream = canvas.captureStream(60);
+      chunks = [];
+      recorder = new MediaRecorder(stream, chosen ? { mimeType: chosen, videoBitsPerSecond: 10_000_000 } : { videoBitsPerSecond: 10_000_000 });
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const isMp4 = chosen.startsWith("video/mp4");
+        const blob = new Blob(chunks, { type: chosen || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `writie-v4-30s-portrait.${isMp4 ? "mp4" : "webm"}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        statusNote.textContent = `Selesai! File writie-v4-30s-portrait.${isMp4 ? "mp4" : "webm"} (1080×1920, 30s) berhasil diunduh.`;
+      };
+
+      currentTime = 0;
+      playing = true;
+      recording = true;
+      btnPlay.textContent = "Recording...";
+      btnExport.classList.add("recording");
+      btnExport.textContent = "Merekam 30 detik...";
+      statusNote.textContent = "Sedang merekam 30 detik (1080×1920 · 60 FPS)... Jangan pindah tab sampai selesai.";
+      recorder.start();
+    });
+
+    initModels();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

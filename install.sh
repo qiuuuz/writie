@@ -10,10 +10,10 @@ echo "  ======================================================"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "  [1/3] Downloading writie from GitHub (qiuuuz/writie)..."
+echo "  [1/4] Downloading writie from GitHub (qiuuuz/writie)..."
 curl -fsSL "https://github.com/qiuuuz/writie/archive/refs/heads/main.tar.gz" -o "$TMP_DIR/writie.tar.gz"
 
-echo "  [2/3] Extracting all writie v3.0 specialist skills..."
+echo "  [2/4] Extracting all writie v4.1 specialist skills..."
 tar -xzf "$TMP_DIR/writie.tar.gz" -C "$TMP_DIR"
 SKILLS_SRC="$(find "$TMP_DIR" -maxdepth 2 -type d -name "skills" | head -n 1)"
 
@@ -28,7 +28,7 @@ TARGETS=("$HOME/.agents/skills")
 [[ -d "$HOME/.cursor" ]] && TARGETS+=("$HOME/.cursor/skills")
 [[ -d "$HOME/.codex"  ]] && TARGETS+=("$HOME/.codex/skills")
 
-echo "  [3/3] Copying skills to global AI agent directories..."
+echo "  [3/4] Copying skills to global AI agent directories..."
 for DEST in "${TARGETS[@]}"; do
   mkdir -p "$DEST"
   for SKILL_PATH in "$SKILLS_SRC"/*; do
@@ -37,9 +37,34 @@ for DEST in "${TARGETS[@]}"; do
     rm -rf "$DEST/$SKILL_NAME"
     cp -R "$SKILL_PATH" "$DEST/$SKILL_NAME"
   done
-  echo "        -> Installed writie v3.0 skills to $DEST"
+  echo "        -> Installed 14 writie v4.1 skills to $DEST"
 done
 
+TRIGGER_FILE="$(dirname "$SKILLS_SRC")/rules/WRITIE-GLOBAL-TRIGGER.md"
+if [[ -f "$TRIGGER_FILE" ]]; then
+  echo "  [4/4] Registering lightweight (~180-token) academic-only auto-trigger..."
+  inject_rule() {
+    local RF="$1"
+    touch "$RF"
+    awk '/<!-- writie:start -->/{skip=1;next}/<!-- writie:end -->/{skip=0;next}!skip' "$RF" > "$RF.tmp"
+    printf "\n" >> "$RF.tmp"
+    cat "$TRIGGER_FILE" >> "$RF.tmp"
+    mv "$RF.tmp" "$RF"
+    echo "        -> Auto-trigger active in $RF"
+  }
+  [[ -d "$HOME/.gemini" ]] && inject_rule "$HOME/.gemini/GEMINI.md"
+  [[ -d "$HOME/.claude" ]] && inject_rule "$HOME/.claude/CLAUDE.md"
+  [[ -d "$HOME/.codex"  ]] && inject_rule "$HOME/.codex/AGENTS.md"
+  if [[ -d "$HOME/.cursor" ]]; then
+    mkdir -p "$HOME/.cursor/rules"
+    {
+      printf -- "---\ndescription: writie v4.1 academic-only auto-trigger (ignored for non-academic tasks)\nalwaysApply: true\n---\n\n"
+      cat "$TRIGGER_FILE"
+    } > "$HOME/.cursor/rules/writie.mdc"
+    echo "        -> Auto-trigger active in $HOME/.cursor/rules/writie.mdc"
+  fi
+fi
+
 echo ""
-echo "  SUCCESS! All 11 writie v3.0 skills are ready. Restart your AI agent session to use them."
+echo "  SUCCESS! All 14 writie v4.1 skills + auto-chat trigger are ready. Restart your AI agent session."
 echo ""

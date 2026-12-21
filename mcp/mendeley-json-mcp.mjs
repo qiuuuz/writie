@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * writie Hybrid Mendeley JSON MCP Server (Zero-Dependency Node.js Stdio MCP).
+ * writie Hybrid Mendeley & Zotero JSON MCP Server (Zero-Dependency Node.js Stdio MCP).
  *
  * Implements Model Context Protocol (JSON-RPC 2.0 over stdio) using ONLY Node.js built-ins.
- * Supports two JSON modes:
- *   1. Local Mendeley CSL-JSON Library (zero OAuth/API key required — export CSL JSON from Mendeley!)
+ * Supports:
+ *   1. Local Mendeley CSL-JSON OR Zotero CSL-JSON / Better BibTeX JSON (zero OAuth/API key required!)
  *   2. Optional Mendeley Cloud REST API JSON (https://api.mendeley.com/documents) when MENDELEY_ACCESS_TOKEN is set.
  *
  * Environment variables:
- *   MENDELEY_JSON_PATH     - Path to local Mendeley CSL-JSON file (default: ./references/mendeley-library.json)
+ *   MENDELEY_JSON_PATH     - Path to local Mendeley or Zotero CSL-JSON file (default auto-detect)
+ *   ZOTERO_JSON_PATH       - Optional fallback path to local Zotero CSL-JSON / Better BibTeX JSON
  *   MENDELEY_ACCESS_TOKEN  - Optional OAuth2 Bearer token for live Mendeley Cloud API
  */
 
@@ -16,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 
-const SERVER_INFO = { name: "writie-mendeley-json", version: "1.0.0" };
+const SERVER_INFO = { name: "writie-mendeley-json", version: "1.1.0" };
 const PROTOCOL_VERSION = "2024-11-05";
 
 const ALLOWED_HTTPS_HOSTS = new Set(["doi.org", "api.crossref.org", "api.mendeley.com"]);
@@ -24,10 +25,14 @@ const ALLOWED_HTTPS_HOSTS = new Set(["doi.org", "api.crossref.org", "api.mendele
 function resolveLibraryPath(explicitPath) {
   if (explicitPath) return path.resolve(explicitPath);
   if (process.env.MENDELEY_JSON_PATH) return path.resolve(process.env.MENDELEY_JSON_PATH);
+  if (process.env.ZOTERO_JSON_PATH) return path.resolve(process.env.ZOTERO_JSON_PATH);
   const candidates = [
     path.resolve("references/mendeley-library.json"),
+    path.resolve("references/zotero-library.json"),
     path.resolve("mendeley-library.json"),
+    path.resolve("zotero-library.json"),
     path.resolve("mendeley.json"),
+    path.resolve("zotero.json"),
     path.resolve("references/references.json")
   ];
   for (const c of candidates) {
@@ -36,15 +41,34 @@ function resolveLibraryPath(explicitPath) {
   return candidates[0];
 }
 
+function normalizeZoteroOrCslItem(raw) {
+  if (!raw || typeof raw !== "object") return raw;
+  // Handle Zotero Better BibTeX JSON (`creators`, `publicationTitle`, `date`, `citekey`)
+  if (!raw.author && Array.isArray(raw.creators)) {
+    raw.author = raw.creators
+      .filter((c) => !c.creatorType || c.creatorType === "author")
+      .map((c) => (c.name ? { literal: c.name } : { family: c.lastName || "", given: c.firstName || "" }));
+  }
+  if (!raw["container-title"] && raw.publicationTitle) raw["container-title"] = raw.publicationTitle;
+  if (!raw.id && (raw.citekey || raw.citationKey || raw.itemKey)) raw.id = raw.citekey || raw.citationKey || raw.itemKey;
+  if (!raw.issued && raw.date) raw.issued = { raw: String(raw.date) };
+  if (!raw.DOI && raw.doi) raw.DOI = raw.doi;
+  return raw;
+}
+
 function loadLocalCslJson(filePath) {
   if (!fs.existsSync(filePath)) return [];
   const raw = fs.readFileSync(filePath, "utf8").trim();
   if (!raw) return [];
   const parsed = JSON.parse(raw);
-  if (Array.isArray(parsed)) return parsed;
-  if (Array.isArray(parsed.items)) return parsed.items;
-  if (Array.isArray(parsed.references)) return parsed.references;
-  return [];
+  const arr = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed.items)
+      ? parsed.items
+      : Array.isArray(parsed.references)
+        ? parsed.references
+        : [];
+  return arr.map(normalizeZoteroOrCslItem);
 }
 
 function saveLocalCslJson(filePath, items) {

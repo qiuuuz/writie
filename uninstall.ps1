@@ -21,7 +21,8 @@ $writieSkills = @(
     "paten-hki-komersialisasi",
     "beasiswa-karir-akademik",
     "etik-instrumen-riset",
-    "tridharma-rps-publik"
+    "tridharma-rps-publik",
+    "pengabdian-kkn-mitra"
 )
 
 $skillRoots = @(
@@ -34,7 +35,7 @@ $skillRoots = @(
 )
 
 Write-Host ""
-Write-Host "  writie — Uninstalling 6 specialist skills..." -ForegroundColor White
+Write-Host "  writie — Uninstalling 14 specialist skills & global auto-trigger..." -ForegroundColor White
 Write-Host "  ============================================" -ForegroundColor DarkGray
 
 $removedCount = 0
@@ -48,6 +49,27 @@ foreach ($root in $skillRoots) {
             $removedCount++
         }
     }
+}
+
+# Cleanly strip ONLY the <!-- writie:start --> ... <!-- writie:end --> block from global rule files
+foreach ($rf in @(
+    (Join-Path $HOME ".gemini\GEMINI.md"),
+    (Join-Path $HOME ".claude\CLAUDE.md"),
+    (Join-Path $HOME ".codex\AGENTS.md")
+)) {
+    if (Test-Path $rf) {
+        $raw = Get-Content -Path $rf -Raw -Encoding UTF8
+        if ($raw -match "<!-- writie:start -->") {
+            $cleaned = [regex]::Replace($raw, "(?s)\r?\n?<!-- writie:start -->.*?<!-- writie:end -->\r?\n?", "").TrimEnd()
+            Set-Content -Path $rf -Value ($cleaned + "`n") -Encoding UTF8
+            Write-Host "  [-] Removed writie auto-trigger block from $rf" -ForegroundColor Yellow
+        }
+    }
+}
+$cursorMdc = Join-Path $HOME ".cursor\rules\writie.mdc"
+if (Test-Path $cursorMdc) {
+    Remove-Item -Path $cursorMdc -Force
+    Write-Host "  [-] Removed $cursorMdc" -ForegroundColor Yellow
 }
 
 Write-Host ""

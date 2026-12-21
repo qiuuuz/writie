@@ -62,6 +62,7 @@ ALLOWED_HOSTS = {
     "www.ebi.ac.uk",
     "export.arxiv.org",
     "api.worldbank.org",
+    "doaj.org",
 }
 
 
@@ -596,6 +597,91 @@ def cmd_ris_to_bib(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_journal_check(args: argparse.Namespace) -> int:
+    """Anti-predator & indexing check using live DOAJ API + OpenAlex Sources API (zero API key)."""
+    query = args.query.strip()
+    is_issn = bool(re.fullmatch(r"\d{4}-?\d{3}[\dXx]", query))
+    issn_norm = f"{query[:4]}-{query[4:].upper()}" if (is_issn and "-" not in query) else query.upper()
+
+    # 1. OpenAlex Sources lookup
+    oa_params = {"search": query, "per-page": "3"} if not is_issn else {"filter": f"issn:{issn_norm}", "per-page": "3"}
+    oa_url = f"https://api.openalex.org/sources?{urllib.parse.urlencode(oa_params)}"
+    oa_sources: list[dict[str, Any]] = []
+    try:
+        oa_raw = json.loads(http_get(oa_url, mailto=args.mailto).decode("utf-8", errors="replace"))
+        for src in oa_raw.get("results", []):
+            stats = src.get("summary_stats") or {}
+            oa_sources.append({
+                "name": src.get("display_name"),
+                "issn_l": src.get("issn_l"),
+                "issn": src.get("issn") or [],
+                "publisher": src.get("host_organization_name"),
+                "country": src.get("country_code"),
+                "is_in_doaj": bool(src.get("is_in_doaj")),
+                "is_oa": bool(src.get("is_oa")),
+                "works_count": src.get("works_count", 0),
+                "cited_by_count": src.get("cited_by_count", 0),
+                "h_index": stats.get("h_index"),
+                "2yr_mean_citedness": round(float(stats.get("2yr_mean_citedness") or 0.0), 2),
+                "homepage_url": src.get("homepage_url"),
+            })
+    except Exception:
+        pass
+
+    # 2. Direct DOAJ API lookup
+    doaj_q = urllib.parse.quote(f"issn:{issn_norm}" if is_issn else query)
+    doaj_url = f"https://doaj.org/api/search/journals/{doaj_q}?pageSize=3"
+    doaj_hits: list[dict[str, Any]] = []
+    try:
+        doaj_raw = json.loads(http_get(doaj_url, mailto=args.mailto).decode("utf-8", errors="replace"))
+        for item in doaj_raw.get("results", []):
+            bib = item.get("bibjson") or {}
+            apc = bib.get("apc") or {}
+            apc_max = apc.get("max") or []
+            apc_str = f"{apc_max[0].get('price')} {apc_max[0].get('currency')}" if (apc.get("has_apc") and apc_max) else ("No APC (Free OA)" if apc.get("has_apc") is False else "Unknown")
+            doaj_hits.append({
+                "title": bib.get("title"),
+                "pissn": bib.get("pissn"),
+                "eissn": bib.get("eissn"),
+                "publisher": (bib.get("publisher") or {}).get("name"),
+                "country": (bib.get("publisher") or {}).get("country"),
+                "apc": apc_str,
+                "doaj_seal": bool(item.get("admin", {}).get("seal")),
+            })
+    except Exception:
+        pass
+
+    verdict = "VERIFIED IN DOAJ & OPENALEX" if (doaj_hits and oa_sources) else (
+        "INDEXED IN OPENALEX (Verify Scopus/SINTA directly)" if oa_sources else "CAUTION: NOT FOUND IN DOAJ OR OPENALEX — CHECK FOR PREDATORY RISK!"
+    )
+    report = {
+        "query": query,
+        "verdict": verdict,
+        "doaj_matches": doaj_hits,
+        "openalex_matches": oa_sources,
+    }
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(f"# Journal Credibility & Anti-Predator Check: `{query}`\n")
+        print(f"- **Verdict:** **{verdict}**\n")
+        if doaj_hits:
+            print("## DOAJ Official Directory Matches")
+            for h in doaj_hits:
+                print(f"- **{h['title']}** (ISSN: `{h['pissn'] or '-'} / {h['eissn'] or '-'}`) | Publisher: {h['publisher']} ({h['country']}) | APC: `{h['apc']}`")
+            print()
+        if oa_sources:
+            print("## OpenAlex Sources Telemetry")
+            for s in oa_sources:
+                print(
+                    f"- **{s['name']}** (`{s['issn_l'] or 'N/A'}`) | Publisher: {s['publisher']} ({s['country']}) | "
+                    f"DOAJ: `{s['is_in_doaj']}` | Works: `{s['works_count']}` | h-index: `{s['h_index']}` | 2yr-IF-proxy: `{s['2yr_mean_citedness']}`"
+                )
+        if not doaj_hits and not oa_sources:
+            print("- [WARN] No verified records found in DOAJ or OpenAlex. Manually verify ISSN at portal.issn.org, sinta.kemdikbud.go.id, or scopus.com before paying any APC!")
+    return 0 if (doaj_hits or oa_sources) else 1
+
+
 def cmd_recency_check(args: argparse.Namespace) -> int:
     """Checks % of primary journal/conference references and % published within last N years (SINTA/OJS standard)."""
     if not args.bib.exists():
@@ -717,13 +803,18 @@ def main() -> int:
     p_ris.add_argument("ris", type=Path, help="Path to .ris export file")
     p_ris.add_argument("--out", type=Path, default=None, help="Write converted .bib output file")
 
-    p_rec = sub.add_parser("recency-check", help="Check % of primary journals and % published within last N years (SINTA/OJS)")
+    p_rec = sub.add_parser("recency-check", help="Check share of primary journals and references published within last N years (SINTA/OJS)")
     p_rec.add_argument("--bib", type=Path, required=True, help="Path to references.bib")
     p_rec.add_argument("--years", type=int, default=10, help="Recency window in years (default: 10)")
-    p_rec.add_argument("--min-journal-pct", type=float, default=80.0, help="Target % primary articles (default: 80)")
-    p_rec.add_argument("--min-recent-pct", type=float, default=80.0, help="Target % recent references (default: 80)")
+    p_rec.add_argument("--min-journal-pct", type=float, default=80.0, help="Target percent primary articles (default: 80)")
+    p_rec.add_argument("--min-recent-pct", type=float, default=80.0, help="Target percent recent references (default: 80)")
     p_rec.add_argument("--ref-year", type=int, default=None, help="Override reference year (default: current year)")
     p_rec.add_argument("--json", action="store_true")
+
+    p_jchk = sub.add_parser("journal-check", help="Check journal credibility & predatory risk via DOAJ + OpenAlex Sources (ISSN or title)")
+    p_jchk.add_argument("query", help="Journal title or ISSN (e.g., 'Nature' or '2041-1723')")
+    p_jchk.add_argument("--mailto", default=None)
+    p_jchk.add_argument("--json", action="store_true")
 
     args = parser.parse_args()
 
@@ -797,6 +888,9 @@ def main() -> int:
 
         if args.cmd == "recency-check":
             return cmd_recency_check(args)
+
+        if args.cmd == "journal-check":
+            return cmd_journal_check(args)
 
     except urllib.error.URLError as exc:
         print(

@@ -21,8 +21,8 @@
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-black.svg" alt="License: MIT">
     </a>
-    <img src="https://img.shields.io/badge/Skills-13_Specialists-black.svg" alt="13 Specialist Skills">
-    <img src="https://img.shields.io/badge/MCP-Mendeley_JSON-black.svg" alt="Mendeley JSON MCP">
+    <img src="https://img.shields.io/badge/Skills-14_Specialists-black.svg" alt="14 Specialist Skills">
+    <img src="https://img.shields.io/badge/MCP-Mendeley_+_Zotero_JSON-black.svg" alt="Mendeley + Zotero JSON MCP">
     <img src="https://img.shields.io/badge/Paid_API_Keys-0-black.svg" alt="Zero Paid API Keys">
   </p>
 
@@ -154,6 +154,7 @@ curl -fsSL https://raw.githubusercontent.com/qiuuuz/writie/main/uninstall.sh | b
 | **11** | [`beasiswa-karir-akademik`](./skills/beasiswa-karir-akademik/SKILL.md) | **Scholarships, Supervisor LoA & Academic CV** — LPDP, BPI, Chevening, Fulbright, DAAD, MEXT, AAS essays, Study Plans, Cold-Outreach LoA emails, & LaTeX/Word Academic CVs | `academic_sloplint.py`, `audit_docx.py` |
 | **12** | [`etik-instrumen-riset`](./skills/etik-instrumen-riset/SKILL.md) | **KEPK/IRB Ethics, Instruments & Expert Validation** — Ethical Clearance protocol, PSP & *Informed Consent*, *Kisi-Kisi & Kuesioner Likert*, Interview Guides, & **Aiken's $V$ / I-CVI** validation | `aiken_v_calculator.py`, `academic_sloplint.py` |
 | **13** | [`tridharma-rps-publik`](./skills/tridharma-rps-publik/SKILL.md) | **OBE RPS & Public Science Communication** — Permendikbudristek 53/2023 OBE RPS (CPL–CPMK–IKU 7 rubrics), *The Conversation* / national media op-eds, & Tridharma/BKD narratives | `academic_sloplint.py`, `audit_docx.py` |
+| **14** | [`pengabdian-kkn-mitra`](./skills/pengabdian-kkn-mitra/SKILL.md) | **Community Service (PkM DRTPM), KKN Tematik & Pengabdian SINTA** — *Analisis Situasi Mitra*, IPTEKS transfer matrix, Pre/Post-test partner metrics, *Surat Kesediaan Mitra*, & SINTA PkM journals | `academic_sloplint.py`, `audit_docx.py` |
 
 > **Starter Templates Vault ([`templates/`](./templates/README.md)):** Includes ready-to-use pure-black `Times New Roman` `.docx` templates (`skripsi-indonesia-4433.docx`, `pkm-belmawa-4333.docx`, `buku-unesco-b5.docx`, `jurnal-2kolom-ojs.docx`), LaTeX starters (`IEEEtran`, `elsarticle`, `llncs`), and a Quarto Thesis Book starter!
 
@@ -183,14 +184,14 @@ python skills/skripsi-tesis-disertasi/scripts/audit_docx.py submission/skripsi-f
 
 ---
 
-## Mendeley JSON MCP Server (`writie-mendeley-json`)
+## Mendeley & Zotero JSON MCP Server (`writie-mendeley-json`)
 
-`writie` ships with a **zero-dependency Node.js MCP Server** ([`mcp/mendeley-json-mcp.mjs`](./mcp/mendeley-json-mcp.mjs) & [`mcp_config.json`](./mcp_config.json)) so your AI agent can query, cite, and audit your real Mendeley references directly via JSON:
+`writie` ships with a **zero-dependency Node.js MCP Server** ([`mcp/mendeley-json-mcp.mjs`](./mcp/mendeley-json-mcp.mjs) & [`mcp_config.json`](./mcp_config.json)) so your AI agent can query, cite, and audit your real **Mendeley** or **Zotero** references directly via JSON:
 
-- **Mode 1 — Local Mendeley CSL-JSON (Recommended, Zero API Key):** Export your Mendeley folder via **File → Export → CSL JSON (`*.json`)**, then set `MENDELEY_JSON_PATH` (or pass `library_path`). Works 100% offline.
+- **Mode 1 — Local Mendeley / Zotero CSL-JSON (Recommended, Zero API Key):** Export via **File → Export → CSL JSON (`*.json`)** (or Zotero **Better BibTeX JSON**), then set `MENDELEY_JSON_PATH` / `ZOTERO_JSON_PATH`. Works 100% offline.
 - **Mode 2 — Mendeley Cloud REST API JSON (Optional):** Set `MENDELEY_ACCESS_TOKEN` to query `https://api.mendeley.com/documents` directly.
-- **5 Built-in MCP Tools:** `mendeley_status`, `mendeley_search`, `mendeley_get_citation` (`apa7` / `bibtex` / `csl-json`), `mendeley_add_from_doi`, and `mendeley_recency_audit`.
-- See full setup instructions in [`mcp/README.md`](./mcp/README.md).
+- **Auto-Chat Activation & ChatGPT Web Pack:** `install.ps1` / `install.sh` automatically register a lightweight (`~180`-token, academic-only) trigger in Global Rules (`GEMINI.md`, `CLAUDE.md`, `AGENTS.md`, `writie.mdc`) with zero interference on coding tasks. For **ChatGPT Web / Claude Web**, paste [`platform-packs/CHATGPT_CUSTOM_INSTRUCTIONS.md`](./platform-packs/CHATGPT_CUSTOM_INSTRUCTIONS.md) once!
+- **One-Command Autopilot & Anti-Predator Check:** Run `python scripts/writie_autopilot.py draft.docx --mode publication` or `python skills/literature-intelligence/scripts/scholar_cli.py journal-check "<ISSN or Journal>"`.
 
 ---
 

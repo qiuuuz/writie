@@ -2,6 +2,19 @@
 
 All notable changes to **writie** are documented here.
 
+## [4.1.0] - 2026-12-21
+
+### Added
+- **Zero-Friction Auto-Chat Activation (~180-Token Global Rule + Post-Write Guard Hook + ChatGPT Pack):**
+  - `rules/WRITIE-GLOBAL-TRIGGER.md`: Lightweight (~180-token) academic-only trigger automatically injected by `install.ps1`/`install.sh` into detected Global Rules (`GEMINI.md`, `CLAUDE.md`, `AGENTS.md`, `.cursor/rules/writie.mdc`) with strict non-academic bypass (0% interference with coding/general chat) and clean removal in `uninstall.ps1`/`uninstall.sh`.
+  - `hooks/writie_auto_guard.py`: Silent Post-Write guard hook checking `.docx` files only (ignores `.js`/`.ts`/`.py`/`.html`/`.css`).
+  - `platform-packs/CHATGPT_CUSTOM_INSTRUCTIONS.md`: Ready-to-paste `<1,500`-character Custom Instructions for ChatGPT Web & Claude Web.
+  - `scripts/writie_autopilot.py`: One-command unified autopilot running Sloplint + Pre-Turnitin + `audit_docx` + `statcheck` + `audit-bib` + `recency-check` into a 0–100 Editorial Scorecard.
+- **Skill #14 `pengabdian-kkn-mitra`:** Dedicated specialist skill for Indonesian Community Service (*PkM DRTPM BIMA*, *KKN Tematik Berdampak*, *Laporan KKN*, *Surat Kesediaan Mitra*, & *Jurnal Pengabdian SINTA*).
+- **Predatory Journal & Indexing Guard (`scholar_cli.py journal-check`):** Live zero-API credibility check via **DOAJ API** + **OpenAlex Sources API** (ISSN, APC, publisher, h-index, works count).
+- **Hybrid Mendeley + Zotero JSON MCP Server (`v1.1.0`):** `mcp/mendeley-json-mcp.mjs` now auto-detects both Mendeley CSL-JSON and Zotero CSL-JSON / Better BibTeX JSON exports.
+- **Bilingual Indonesian + English Natural Chat Triggers** added to `karya-ilmiah-router/SKILL.md`.
+
 ## [4.0.0] - 2026-12-19
 
 ### Added

@@ -17,6 +17,7 @@ WRITIE_SKILLS=(
   "beasiswa-karir-akademik"
   "etik-instrumen-riset"
   "tridharma-rps-publik"
+  "pengabdian-kkn-mitra"
 )
 
 SKILL_ROOTS=(
@@ -29,7 +30,7 @@ SKILL_ROOTS=(
 )
 
 echo ""
-echo "  writie — Uninstalling 6 specialist skills..."
+echo "  writie — Uninstalling 14 specialist skills & global auto-trigger..."
 echo "  ============================================"
 
 REMOVED=0
@@ -44,6 +45,18 @@ for ROOT in "${SKILL_ROOTS[@]}"; do
     fi
   done
 done
+
+for RF in "$HOME/.gemini/GEMINI.md" "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
+  if [[ -f "$RF" ]] && grep -q "<!-- writie:start -->" "$RF"; then
+    awk '/<!-- writie:start -->/{skip=1;next}/<!-- writie:end -->/{skip=0;next}!skip' "$RF" > "$RF.tmp"
+    mv "$RF.tmp" "$RF"
+    echo "  [-] Removed writie auto-trigger block from $RF"
+  fi
+done
+if [[ -f "$HOME/.cursor/rules/writie.mdc" ]]; then
+  rm -f "$HOME/.cursor/rules/writie.mdc"
+  echo "  [-] Removed $HOME/.cursor/rules/writie.mdc"
+fi
 
 echo ""
 if [[ "$REMOVED" -gt 0 ]]; then
